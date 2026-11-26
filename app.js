@@ -3416,22 +3416,32 @@ function getActiveProductsFromDOM() {
   entries.forEach(entry => {
     const prodInput = entry.querySelector('.input-produto');
     const precoInput = entry.querySelector('.input-preco');
-    const produto = prodInput ? prodInput.value.trim() : '';
+    const rawProduto = prodInput ? prodInput.value.trim() : '';
     const preco = precoInput ? parsePriceNumber(precoInput.value) : 0;
     
-    const matched = findProductMatch(produto);
+    const matched = findProductMatch(rawProduto);
     let basePrice = preco;
     let cost = 0;
     let sku = '';
+    let produtoNome = rawProduto;
+
     if (matched) {
       basePrice = parsePriceNumber(matched.basePrice !== undefined && matched.basePrice !== '' ? matched.basePrice : matched.price);
       cost = parsePriceNumber(matched.cost || '0');
-      sku = matched.sku || '';
+      sku = (matched.sku || '').trim();
+      produtoNome = getCleanProductName(matched) || matched.name || rawProduto;
+    } else {
+      // Se não deu match exato, mas contém " - " (ex: "SKU123 - Nome do Produto")
+      if (rawProduto.includes(' - ')) {
+        const parts = rawProduto.split(' - ');
+        sku = parts[0].trim();
+        produtoNome = parts.slice(1).join(' - ').trim();
+      }
     }
 
-    if (produto) {
+    if (produtoNome) {
       items.push({
-        produto,
+        produto: produtoNome,
         sku: sku,
         preco,
         quantidade: 1,
@@ -3697,6 +3707,9 @@ function handleSalesFormSubmit(e) {
     } else {
       const singleItem = items[0] || {};
       newSale.sku = singleItem.sku || '';
+      if (singleItem.produto) {
+        newSale.produto = singleItem.produto;
+      }
       appState.sales.unshift(newSale);
       if (appState.config.googleSheetUrl && appState.config.autoSyncSheet) {
         syncSaleToGoogleSheets(newSale);

@@ -47,19 +47,66 @@ function doPost(e) {
       // Resolve o mapa dinâmico de colunas para garantir que cada dado vá para o cabeçalho correspondente
       var colMap = getSalesColumnMap(sheet);
 
+      // Carrega catálogo de produtos para auto-completar SKU e Nome caso falte algum
+      var catalogProds = readProductsFromSheet();
+      function resolveSkuAndProduct(skuIn, prodIn) {
+        var s = String(skuIn || "").trim();
+        var p = String(prodIn || "").trim();
+
+        // Se veio no formato "SKU - Nome"
+        if (!s && p.indexOf(" - ") !== -1) {
+          var parts = p.split(" - ");
+          s = parts[0].trim();
+          p = parts.slice(1).join(" - ").trim();
+        }
+
+        // Tenta cruzar com o catálogo da aba P
+        if (catalogProds && catalogProds.length > 0) {
+          var pLower = p.toLowerCase();
+          var sLower = s.toLowerCase();
+
+          // 1. Se tem SKU mas não tem Nome (ou Nome é "Não informado"), busca pelo SKU
+          if (s && (!p || pLower === "não informado" || pLower === "nao informado")) {
+            var mBySku = catalogProds.find(function(item) {
+              return String(item.sku || "").trim().toLowerCase() === sLower;
+            });
+            if (mBySku) {
+              p = mBySku.name || mBySku.product || p;
+            }
+          }
+
+          // 2. Se tem Nome mas não tem SKU, busca pelo Nome
+          if (p && (!s || sLower === "não informado" || sLower === "nao informado")) {
+            var mByName = catalogProds.find(function(item) {
+              var catName = String(item.name || item.product || "").trim().toLowerCase();
+              return catName === pLower;
+            });
+            if (mByName) {
+              s = mByName.sku || s;
+            }
+          }
+
+          // 3. Se o SKU guardou o nome por engano (ex: SKU = "Fogão 6 Bocas RISK"), inverte se bater com o nome do produto
+          if (s && !p) {
+            var mNameMatch = catalogProds.find(function(item) {
+              return String(item.name || item.product || "").trim().toLowerCase() === sLower;
+            });
+            if (mNameMatch) {
+              p = mNameMatch.name || mNameMatch.product;
+              s = mNameMatch.sku || "";
+            }
+          }
+        }
+
+        return { sku: s, produto: p };
+      }
+
       // Se houver 2 ou mais produtos anotados na venda (caso enviado em lote único), cria uma linha para cada produto
       if (sale.itens && Array.isArray(sale.itens) && sale.itens.length > 1) {
         var count = sale.itens.length;
         for (var idx = count - 1; idx >= 0; idx--) {
           var item = sale.itens[idx];
-          var itemSku = String(item.sku || "").trim();
-          var itemProduto = String(item.produto || sale.produto || "").trim();
-          
-          if (!itemSku && itemProduto.indexOf(" - ") !== -1) {
-            var parts = itemProduto.split(" - ");
-            itemSku = parts[0].trim();
-            itemProduto = parts.slice(1).join(" - ").trim();
-          }
+          var resolved = resolveSkuAndProduct(item.sku, item.produto || sale.produto);
 
           var itemPreco = (typeof item.preco === "number") 
             ? item.preco.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) 
@@ -77,8 +124,8 @@ function doPost(e) {
           var itemData = {
             dateString: dataHora,
             vendedor: sale.vendedor || "",
-            sku: itemSku,
-            produto: itemProduto,
+            sku: resolved.sku,
+            produto: resolved.produto,
             preco: itemPreco,
             cliente: sale.cliente || "",
             contato: sale.contato || "",
@@ -95,28 +142,25 @@ function doPost(e) {
         }
       } else {
         // Venda de 1 produto (ou item já desmembrado)
-        var singleSku = String(sale.sku || "").trim();
-        var singleProduto = String(sale.produto || "").trim();
-        if (!singleSku && singleProduto.indexOf(" - ") !== -1) {
-          var pParts = singleProduto.split(" - ");
-          singleSku = pParts[0].trim();
-          singleProduto = pParts.slice(1).join(" - ").trim();
-        }
-
         var singlePreco = sale.preco;
+        var inSku = sale.sku;
+        var inProd = sale.produto;
+
         if (sale.itens && sale.itens.length === 1 && sale.itens[0].preco !== undefined) {
           singlePreco = typeof sale.itens[0].preco === "number" 
             ? sale.itens[0].preco.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })
             : sale.itens[0].preco;
-          if (!singleSku) singleSku = sale.itens[0].sku || "";
-          if (!singleProduto) singleProduto = sale.itens[0].produto || "";
+          if (!inSku) inSku = sale.itens[0].sku || "";
+          if (!inProd) inProd = sale.itens[0].produto || "";
         }
+
+        var resolvedSingle = resolveSkuAndProduct(inSku, inProd);
 
         var saleDataToInsert = {
           dateString: dataHora,
           vendedor: sale.vendedor || "",
-          sku: singleSku,
-          produto: singleProduto,
+          sku: resolvedSingle.sku,
+          produto: resolvedSingle.produto,
           preco: singlePreco || "0,00",
           cliente: sale.cliente || "",
           contato: sale.contato || "",
@@ -273,29 +317,62 @@ function getSalesColumnMap(sheet) {
   var headerValues = sheet.getRange(1, 1, 1, lastCol).getValues()[0];
   var headers = headerValues.map(function(h) { return String(h || "").toLowerCase().trim(); });
 
-  function findIdx(names, fallback) {
+  // 1. Localiza a coluna de SKU (exclusivamente procurando "sku")
+  var idxSku = headers.findIndex(function(h) { return h === "sku" || h.indexOf("sku") !== -1; });
+
+  // 2. Localiza a coluna de Preço (procurando "preço", "preco", "valor")
+  var idxPreco = headers.findIndex(function(h) { 
+    return h.indexOf("preço") !== -1 || h.indexOf("preco") !== -1 || h.indexOf("valor") !== -1; 
+  });
+
+  // 3. Localiza a coluna de ID Venda (procurando "id venda", "id_venda", ou "id")
+  var idxId = headers.findIndex(function(h) { 
+    return h.indexOf("id venda") !== -1 || h.indexOf("id_venda") !== -1 || h === "id"; 
+  });
+  if (idxId === -1) {
+    // Se não achou com "id", verifica se a última coluna serve de ID
+    idxId = headers.length - 1;
+  }
+
+  // 4. Localiza a coluna de Produto
+  // Deve conter "produto", "prod", "item", "descri", MAS NÃO PODE SER a coluna de SKU, Preço ou ID!
+  var idxProduto = headers.findIndex(function(h, i) {
+    if (i === idxSku || i === idxPreco || i === idxId) return false;
+    return h.indexOf("produto") !== -1 || h.indexOf("prod") !== -1 || h.indexOf("item") !== -1 || h.indexOf("descri") !== -1 || h.indexOf("nome") !== -1;
+  });
+
+  // Fallbacks caso os cabeçalhos sejam atípicos
+  if (idxProduto === -1) {
+    // Se não encontrou pelo texto, pega o índice que sobrou entre as colunas C, D, E
+    if (idxSku === 2 && idxPreco === 3) idxProduto = 4; // C=SKU, D=Preço, E=Produto
+    else if (idxSku === 2 && idxPreco === 4) idxProduto = 3; // C=SKU, D=Produto, E=Preço
+    else idxProduto = idxSku !== -1 ? (idxSku + 1) : 2;
+  }
+
+  function findIdxExcluding(names, fallback, excludeIndices) {
     for (var i = 0; i < names.length; i++) {
       var n = names[i];
-      var idx = headers.findIndex(function(h) { return h.indexOf(n) !== -1; });
+      var idx = headers.findIndex(function(h, colIdx) {
+        if (excludeIndices && excludeIndices.indexOf(colIdx) !== -1) return false;
+        return h.indexOf(n) !== -1;
+      });
       if (idx !== -1) return idx;
     }
     return fallback;
   }
 
-  var idxData = findIdx(["data"], 0);
-  var idxVendedor = findIdx(["vendedor", "vend"], 1);
-  var idxSku = headers.indexOf("sku"); // pode ser -1 se não tiver coluna SKU
-  var idxProduto = findIdx(["produto", "prod", "item", "descri"], idxSku !== -1 ? 3 : 2);
-  var idxPreco = findIdx(["preço", "preco", "valor"], idxSku !== -1 ? 4 : 3);
-  var idxCliente = findIdx(["cliente", "comprador"], idxSku !== -1 ? 5 : 4);
-  var idxContato = findIdx(["contato", "telefone", "tel", "celular", "whats"], idxSku !== -1 ? 6 : 5);
-  var idxEndereco = findIdx(["endereço", "endereco", "local"], idxSku !== -1 ? 7 : 6);
-  var idxFrete = findIdx(["frete"], idxSku !== -1 ? 8 : 7);
-  var idxPagamento = findIdx(["pagamento", "pagto", "forma"], idxSku !== -1 ? 9 : 8);
-  var idxObservacao = findIdx(["observa", "obs"], idxSku !== -1 ? 10 : 9);
-  var idxComissao = findIdx(["comissão", "comissao"], idxSku !== -1 ? 11 : 10);
-  var idxLucro = findIdx(["lucro"], idxSku !== -1 ? 12 : 11);
-  var idxId = findIdx(["id venda", "id_venda", "id"], headers.length - 1);
+  var usedIndices = [idxSku, idxProduto, idxPreco, idxId];
+
+  var idxData = findIdxExcluding(["data"], 0, usedIndices);
+  var idxVendedor = findIdxExcluding(["vendedor", "vend"], 1, usedIndices);
+  var idxCliente = findIdxExcluding(["cliente", "comprador"], 5, usedIndices);
+  var idxContato = findIdxExcluding(["contato", "telefone", "tel", "celular", "whats"], 6, usedIndices);
+  var idxEndereco = findIdxExcluding(["endereço", "endereco", "local"], 7, usedIndices);
+  var idxFrete = findIdxExcluding(["frete"], 8, usedIndices);
+  var idxPagamento = findIdxExcluding(["pagamento", "pagto", "forma"], 9, usedIndices);
+  var idxObservacao = findIdxExcluding(["observa", "obs"], 10, usedIndices);
+  var idxComissao = findIdxExcluding(["comissão", "comissao"], 11, usedIndices);
+  var idxLucro = findIdxExcluding(["lucro"], 12, usedIndices);
 
   return {
     headersCount: headers.length,
