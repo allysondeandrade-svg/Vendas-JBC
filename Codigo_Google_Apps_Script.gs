@@ -520,6 +520,17 @@ function updateSaleRowByMap(sheet, colMap, rowNum, editData, existingRow) {
   sheet.getRange(rowNum, 1, 1, row.length).setValues([row]);
 }
 
+/**
+ * Função utilitária manual: caso você queira criar ou formatar as abas "V" e "P"
+ * diretamente pelo editor do Apps Script sem precisar registrar uma venda.
+ * Basta selecionar "setupSheets" no menu superior de funções e clicar em "Executar".
+ */
+function setupSheets() {
+  var salesSheet = getSalesSheet();
+  var prodsSheet = getProductsSheet();
+  SpreadsheetApp.getUi().alert("✅ Abas 'V' e 'P' configuradas com sucesso com todas as colunas (incluindo Unidade)!");
+}
+
 // Localiza ou cria a aba de Vendas ("V" ou "Vendas")
 function getSalesSheet() {
   var ss = SpreadsheetApp.getActiveSpreadsheet();
