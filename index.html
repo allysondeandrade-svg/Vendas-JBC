@@ -138,12 +138,20 @@
               <div class="banner-info">
                 <h3>Registro de Venda</h3>
               </div>
-              <button type="button" class="btn-clean-ghost" id="btnClearForm" title="Limpar formulário">
-                <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2">
-                  <path d="M3 6h18M19 6v14a2 2 0 01-2 2H7a2 2 0 01-2-2V6m3 0V4a2 2 0 012-2h4a2 2 0 012 2v2"></path>
-                </svg>
-                Limpar
-              </button>
+              <div class="banner-actions">
+                <button type="button" class="btn-clean-ghost" id="btnClearForm" title="Limpar formulário">
+                  <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M3 6h18M19 6v14a2 2 0 01-2 2H7a2 2 0 01-2-2V6m3 0V4a2 2 0 012-2h4a2 2 0 012 2v2"></path>
+                  </svg>
+                  Limpar
+                </button>
+                <button type="button" class="btn-banner-add-product" id="btnAddProductRow" title="Adicionar mais um produto">
+                  <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+                    <line x1="12" y1="5" x2="12" y2="19"></line>
+                    <line x1="5" y1="12" x2="19" y2="12"></line>
+                  </svg>
+                </button>
+              </div>
             </div>
 
             <form id="salesForm" novalidate autocomplete="off">
@@ -200,7 +208,7 @@
                     <label for="inputProduto_0" class="form-label">
                       Produto<span class="required-star">*</span>
                     </label>
-                    <div class="input-wrapper" style="display: flex; gap: 8px; align-items: center;">
+                    <div class="input-wrapper product-row-flex">
                       <div class="product-autocomplete-wrapper">
                         <input type="text" id="inputProduto_0" name="produto" class="form-input input-produto" placeholder="Ex: Fritadeira, Fogão..." autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" required>
                         <button type="button" class="btn-product-dropdown-toggle" tabindex="-1" title="Abrir lista de produtos">
@@ -210,26 +218,46 @@
                         </button>
                         <ul class="product-suggestions-dropdown" style="display: none;"></ul>
                       </div>
+                      <div class="stepper-qtd-box" title="Quantidade">
+                        <input type="text" id="inputQtd_0" class="input-qtd" inputmode="numeric" pattern="[0-9]*" value="1x" data-value="1">
+                        <div class="stepper-arrows">
+                          <button type="button" class="btn-stepper-up" onclick="window.stepQtd(this, 1)" tabindex="-1" title="Aumentar quantidade">▲</button>
+                          <button type="button" class="btn-stepper-down" onclick="window.stepQtd(this, -1)" tabindex="-1" title="Diminuir quantidade">▼</button>
+                        </div>
+                      </div>
                       <datalist id="produtosDatalist"></datalist>
-                      <button type="button" class="btn-add-product" id="btnAddProductRow" title="Adicionar mais um produto">
-                        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
-                          <line x1="12" y1="5" x2="12" y2="19"></line>
-                          <line x1="5" y1="12" x2="19" y2="12"></line>
-                        </svg>
-                      </button>
                     </div>
                   </div>
-                  <!-- 3. Preço* -->
+                  <!-- 3. Preço Unid* -->
                   <div class="form-row" id="row-preco-0">
                     <label for="inputPreco_0" class="form-label">
-                      Preço<span class="required-star">*</span>
+                      Preço <span class="label-unid">Unid</span><span class="required-star">*</span>
                     </label>
-                    <div class="input-wrapper">
+                    <div class="input-wrapper preco-row-flex">
                       <div class="prefix-input">
                         <span class="currency-prefix">R$</span>
                         <input type="tel" id="inputPreco_0" name="preco" class="form-input input-preco" placeholder="0,00" required oninput="formatCurrencyInput(this)">
                       </div>
+                      <button type="button" class="btn-trash-product" style="display: none;" onclick="window.removeProductRow(this)" title="Excluir produto">
+                        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                          <polyline points="3 6 5 6 21 6"></polyline>
+                          <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
+                        </svg>
+                      </button>
                     </div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Valor Total (Sempre Visível) -->
+              <div class="form-row" id="row-valor-total">
+                <label for="inputTotal" class="form-label">
+                  Valor Total
+                </label>
+                <div class="input-wrapper">
+                  <div class="prefix-input">
+                    <span class="currency-prefix">R$</span>
+                    <input type="tel" id="inputTotal" name="total" class="form-input" placeholder="0,00" readonly>
                   </div>
                 </div>
               </div>
@@ -315,19 +343,6 @@
                       <option value="Transferência">
                     </datalist>
                     <input type="text" id="inputParcelas" name="parcelas" class="form-input" placeholder="Parcelas (ex: 3x)" style="display: none; width: 120px;">
-                  </div>
-                </div>
-
-                <!-- Total -->
-                <div class="form-row" id="row-total">
-                  <label for="inputTotal" class="form-label">
-                    Total
-                  </label>
-                  <div class="input-wrapper">
-                    <div class="prefix-input">
-                      <span class="currency-prefix">R$</span>
-                      <input type="tel" id="inputTotal" name="total" class="form-input" placeholder="0,00" oninput="formatCurrencyInput(this)">
-                    </div>
                   </div>
                 </div>
 
@@ -1367,25 +1382,31 @@ function doPost(e) {
           var item = sale.itens[idx];
           var resolved = resolveSkuAndProduct(item.sku, item.produto || sale.produto);
 
-          var itemPreco = (typeof item.preco === "number") 
-            ? item.preco.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) 
-            : (item.preco || "0,00");
+          var itemQtd = item.quantidade || item.qtd || 1;
+          var itemPrecoNum = (typeof item.preco === "number") ? item.preco : (parseFloat(String(item.preco || "0").replace(/\./g, "").replace(",", ".")) || 0);
+          var itemSubtotalNum = itemPrecoNum * itemQtd;
+
+          var itemPrecoStr = itemPrecoNum.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+          var itemSubtotalStr = itemSubtotalNum.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
           var itemComissao = "0,00";
           var itemLucro = "0,00";
           if (typeof item.basePrice === "number" &amp;&amp; typeof item.preco === "number") {
-            itemComissao = (item.preco - item.basePrice).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+            itemComissao = ((item.preco - item.basePrice) * itemQtd).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
           }
           if (typeof item.basePrice === "number" &amp;&amp; typeof item.cost === "number") {
-            itemLucro = (item.basePrice - item.cost).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+            itemLucro = ((item.basePrice - item.cost) * itemQtd).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
           }
 
           var itemData = {
             dateString: dataHora,
             vendedor: sale.vendedor || "",
+            qtd: itemQtd,
             sku: resolved.sku,
+            precoUnitario: itemPrecoStr,
+            precoTotal: itemSubtotalStr,
+            preco: itemPrecoStr,
             produto: resolved.produto,
-            preco: itemPreco,
             cliente: sale.cliente || "",
             contato: sale.contato || "",
             endereco: sale.endereco || "",
@@ -1401,16 +1422,29 @@ function doPost(e) {
         }
       } else {
         // Venda de 1 produto (ou item já desmembrado)
-        var singlePreco = sale.preco;
+        var singlePreco = sale.precoUnitario || sale.preco;
         var inSku = sale.sku;
         var inProd = sale.produto;
+        var inQtd = sale.qtd || 1;
+        var inPrecoTotal = sale.precoTotal || sale.total;
 
-        if (sale.itens &amp;&amp; sale.itens.length === 1 &amp;&amp; sale.itens[0].preco !== undefined) {
-          singlePreco = typeof sale.itens[0].preco === "number" 
-            ? sale.itens[0].preco.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })
-            : sale.itens[0].preco;
-          if (!inSku) inSku = sale.itens[0].sku || "";
-          if (!inProd) inProd = sale.itens[0].produto || "";
+        if (sale.itens &amp;&amp; sale.itens.length === 1) {
+          var singleItm = sale.itens[0];
+          if (singleItm.preco !== undefined) {
+            singlePreco = typeof singleItm.preco === "number" 
+              ? singleItm.preco.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+              : singleItm.preco;
+          }
+          if (singleItm.quantidade || singleItm.qtd) {
+            inQtd = singleItm.quantidade || singleItm.qtd;
+          }
+          if (singleItm.subtotal !== undefined) {
+            inPrecoTotal = typeof singleItm.subtotal === "number"
+              ? singleItm.subtotal.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+              : singleItm.subtotal;
+          }
+          if (!inSku) inSku = singleItm.sku || "";
+          if (!inProd) inProd = singleItm.produto || "";
         }
 
         var resolvedSingle = resolveSkuAndProduct(inSku, inProd);
@@ -1418,9 +1452,12 @@ function doPost(e) {
         var saleDataToInsert = {
           dateString: dataHora,
           vendedor: sale.vendedor || "",
+          qtd: inQtd,
           sku: resolvedSingle.sku,
-          produto: resolvedSingle.produto,
+          precoUnitario: singlePreco || "0,00",
+          precoTotal: inPrecoTotal || singlePreco || "0,00",
           preco: singlePreco || "0,00",
+          produto: resolvedSingle.produto,
           cliente: sale.cliente || "",
           contato: sale.contato || "",
           endereco: sale.endereco || "",
@@ -1576,15 +1613,33 @@ function getSalesColumnMap(sheet) {
   var headerValues = sheet.getRange(1, 1, 1, lastCol).getValues()[0];
   var headers = headerValues.map(function(h) { return String(h || "").toLowerCase().trim(); });
 
-  // 1. Localiza a coluna de SKU (exclusivamente procurando "sku")
-  var idxSku = headers.findIndex(function(h) { return h === "sku" || h.indexOf("sku") !== -1; });
-
-  // 2. Localiza a coluna de Preço (procurando "preço", "preco", "valor")
-  var idxPreco = headers.findIndex(function(h) { 
-    return h.indexOf("preço") !== -1 || h.indexOf("preco") !== -1 || h.indexOf("valor") !== -1; 
+  // 1. Localiza a coluna de Quantidade / Qtd
+  var idxQtd = headers.findIndex(function(h) {
+    return h === "qtd" || h.indexOf("qtd") !== -1 || h.indexOf("quant") !== -1;
   });
 
-  // 3. Localiza a coluna de ID Venda (procurando "id venda", "id_venda", ou "id")
+  // 2. Localiza a coluna de SKU (exclusivamente procurando "sku")
+  var idxSku = headers.findIndex(function(h) { return h === "sku" || h.indexOf("sku") !== -1; });
+
+  // 3. Localiza Preço Unitário e Preço Total (ou Preço geral)
+  var idxPrecoUnitario = headers.findIndex(function(h) {
+    return h.indexOf("unitár") !== -1 || h.indexOf("unit") !== -1 || h.indexOf("unid") !== -1;
+  });
+
+  var idxPrecoTotal = headers.findIndex(function(h) {
+    return (h.indexOf("preço total") !== -1 || h.indexOf("preco total") !== -1 || (h.indexOf("total") !== -1 &amp;&amp; h.indexOf("pre") !== -1));
+  });
+
+  // Coluna de Preço clássica (caso a planilha tenha apenas "Preço (R$)")
+  var idxPreco = headers.findIndex(function(h, colIdx) {
+    if (colIdx === idxPrecoUnitario || colIdx === idxPrecoTotal) return false;
+    return h.indexOf("preço") !== -1 || h.indexOf("preco") !== -1 || h.indexOf("valor") !== -1; 
+  });
+  if (idxPreco === -1) {
+    idxPreco = idxPrecoUnitario !== -1 ? idxPrecoUnitario : idxPrecoTotal;
+  }
+
+  // 4. Localiza a coluna de ID Venda (procurando "id venda", "id_venda", ou "id")
   var idxId = headers.findIndex(function(h) { 
     return h.indexOf("id venda") !== -1 || h.indexOf("id_venda") !== -1 || h === "id"; 
   });
@@ -1593,19 +1648,20 @@ function getSalesColumnMap(sheet) {
     idxId = headers.length - 1;
   }
 
-  // 4. Localiza a coluna de Produto
-  // Deve conter "produto", "prod", "item", "descri", MAS NÃO PODE SER a coluna de SKU, Preço ou ID!
+  // 5. Localiza a coluna de Produto
+  // Deve conter "produto", "prod", "item", "descri", MAS NÃO PODE SER a coluna de SKU, Preço, Qtd ou ID!
+  var reserved = [idxQtd, idxSku, idxPrecoUnitario, idxPrecoTotal, idxPreco, idxId];
   var idxProduto = headers.findIndex(function(h, i) {
-    if (i === idxSku || i === idxPreco || i === idxId) return false;
+    if (reserved.indexOf(i) !== -1) return false;
     return h.indexOf("produto") !== -1 || h.indexOf("prod") !== -1 || h.indexOf("item") !== -1 || h.indexOf("descri") !== -1 || h.indexOf("nome") !== -1;
   });
 
   // Fallbacks caso os cabeçalhos sejam atípicos
   if (idxProduto === -1) {
-    // Se não encontrou pelo texto, pega o índice que sobrou entre as colunas C, D, E
-    if (idxSku === 2 &amp;&amp; idxPreco === 3) idxProduto = 4; // C=SKU, D=Preço, E=Produto
-    else if (idxSku === 2 &amp;&amp; idxPreco === 4) idxProduto = 3; // C=SKU, D=Produto, E=Preço
-    else idxProduto = idxSku !== -1 ? (idxSku + 1) : 2;
+    if (idxSku === 3 &amp;&amp; idxPrecoUnitario === 4 &amp;&amp; idxPrecoTotal === 5) idxProduto = 6; // Layout foto usuário: C=Qtd, D=SKU, E=Preço Unitário, F=Preço Total, G=Produto
+    else if (idxSku === 2 &amp;&amp; idxPreco === 3) idxProduto = 4;
+    else if (idxSku === 2 &amp;&amp; idxPreco === 4) idxProduto = 3;
+    else idxProduto = idxSku !== -1 ? (idxSku + 1) : 6;
   }
 
   function findIdxExcluding(names, fallback, excludeIndices) {
@@ -1620,26 +1676,29 @@ function getSalesColumnMap(sheet) {
     return fallback;
   }
 
-  var usedIndices = [idxSku, idxProduto, idxPreco, idxId];
+  var usedIndices = [idxQtd, idxSku, idxPrecoUnitario, idxPrecoTotal, idxPreco, idxProduto, idxId];
 
   var idxData = findIdxExcluding(["data"], 0, usedIndices);
   var idxVendedor = findIdxExcluding(["vendedor", "vend"], 1, usedIndices);
-  var idxCliente = findIdxExcluding(["cliente", "comprador"], 5, usedIndices);
-  var idxContato = findIdxExcluding(["contato", "telefone", "tel", "celular", "whats"], 6, usedIndices);
-  var idxEndereco = findIdxExcluding(["endereço", "endereco", "local"], 7, usedIndices);
-  var idxFrete = findIdxExcluding(["frete"], 8, usedIndices);
-  var idxPagamento = findIdxExcluding(["pagamento", "pagto", "forma"], 9, usedIndices);
-  var idxObservacao = findIdxExcluding(["observa", "obs"], 10, usedIndices);
-  var idxComissao = findIdxExcluding(["comissão", "comissao"], 11, usedIndices);
-  var idxLucro = findIdxExcluding(["lucro"], 12, usedIndices);
+  var idxCliente = findIdxExcluding(["cliente", "comprador"], 7, usedIndices);
+  var idxContato = findIdxExcluding(["contato", "telefone", "tel", "celular", "whats"], 8, usedIndices);
+  var idxEndereco = findIdxExcluding(["endereço", "endereco", "local"], 9, usedIndices);
+  var idxFrete = findIdxExcluding(["frete"], 10, usedIndices);
+  var idxPagamento = findIdxExcluding(["pagamento", "pagto", "forma"], 11, usedIndices);
+  var idxObservacao = findIdxExcluding(["observa", "obs"], 12, usedIndices);
+  var idxComissao = findIdxExcluding(["comissão", "comissao"], 13, usedIndices);
+  var idxLucro = findIdxExcluding(["lucro"], 14, usedIndices);
 
   return {
     headersCount: headers.length,
     data: idxData,
     vendedor: idxVendedor,
+    qtd: idxQtd,
     sku: idxSku,
-    produto: idxProduto,
+    precoUnitario: idxPrecoUnitario,
+    precoTotal: idxPrecoTotal,
     preco: idxPreco,
+    produto: idxProduto,
     cliente: idxCliente,
     contato: idxContato,
     endereco: idxEndereco,
@@ -1658,9 +1717,14 @@ function buildSaleRowArray(colMap, saleData) {
 
   if (colMap.data !== -1) row[colMap.data] = saleData.dateString || "";
   if (colMap.vendedor !== -1) row[colMap.vendedor] = saleData.vendedor || "";
+  if (colMap.qtd !== -1) row[colMap.qtd] = saleData.qtd !== undefined ? saleData.qtd : 1;
   if (colMap.sku !== -1) row[colMap.sku] = saleData.sku || "";
+  if (colMap.precoUnitario !== -1) row[colMap.precoUnitario] = saleData.precoUnitario || saleData.preco || "0,00";
+  if (colMap.precoTotal !== -1) row[colMap.precoTotal] = saleData.precoTotal || saleData.total || saleData.preco || "0,00";
+  if (colMap.preco !== -1 &amp;&amp; colMap.preco !== colMap.precoUnitario &amp;&amp; colMap.preco !== colMap.precoTotal) {
+    row[colMap.preco] = saleData.preco || "0,00";
+  }
   if (colMap.produto !== -1) row[colMap.produto] = saleData.produto || "";
-  if (colMap.preco !== -1) row[colMap.preco] = saleData.preco || "0,00";
   if (colMap.cliente !== -1) row[colMap.cliente] = saleData.cliente || "";
   if (colMap.contato !== -1) row[colMap.contato] = saleData.contato || "";
   if (colMap.endereco !== -1) row[colMap.endereco] = saleData.endereco || "";
@@ -1685,9 +1749,12 @@ function updateSaleRowByMap(sheet, colMap, rowNum, editData, existingRow) {
   
   if (colMap.data !== -1 &amp;&amp; editData.dateString !== undefined) row[colMap.data] = editData.dateString;
   if (colMap.vendedor !== -1 &amp;&amp; editData.vendedor !== undefined) row[colMap.vendedor] = editData.vendedor;
+  if (colMap.qtd !== -1 &amp;&amp; editData.qtd !== undefined) row[colMap.qtd] = editData.qtd;
   if (colMap.sku !== -1 &amp;&amp; editData.sku !== undefined) row[colMap.sku] = editData.sku;
-  if (colMap.produto !== -1 &amp;&amp; editData.produto !== undefined) row[colMap.produto] = editData.produto;
+  if (colMap.precoUnitario !== -1 &amp;&amp; editData.precoUnitario !== undefined) row[colMap.precoUnitario] = editData.precoUnitario;
+  if (colMap.precoTotal !== -1 &amp;&amp; editData.precoTotal !== undefined) row[colMap.precoTotal] = editData.precoTotal;
   if (colMap.preco !== -1 &amp;&amp; editData.preco !== undefined) row[colMap.preco] = editData.preco;
+  if (colMap.produto !== -1 &amp;&amp; editData.produto !== undefined) row[colMap.produto] = editData.produto;
   if (colMap.cliente !== -1 &amp;&amp; editData.cliente !== undefined) row[colMap.cliente] = editData.cliente;
   if (colMap.contato !== -1 &amp;&amp; editData.contato !== undefined) row[colMap.contato] = editData.contato;
   if (colMap.endereco !== -1 &amp;&amp; editData.endereco !== undefined) row[colMap.endereco] = editData.endereco;
@@ -1927,9 +1994,15 @@ function readSalesFromSheet() {
     }
 
     var vendedor = colMap.vendedor !== -1 ? String(row[colMap.vendedor] || "") : "";
+    var qtd = colMap.qtd !== -1 ? (parseInt(row[colMap.qtd], 10) || 1) : 1;
     var sku = colMap.sku !== -1 ? String(row[colMap.sku] || "") : "";
+    var precoUnitario = colMap.precoUnitario !== -1 ? String(row[colMap.precoUnitario] || "") : "";
+    var precoTotal = colMap.precoTotal !== -1 ? String(row[colMap.precoTotal] || "") : "";
     var produto = colMap.produto !== -1 ? String(row[colMap.produto] || "") : "";
     var preco = colMap.preco !== -1 ? String(row[colMap.preco] || "0,00") : "0,00";
+    if (!precoUnitario &amp;&amp; preco) precoUnitario = preco;
+    if (!precoTotal) precoTotal = preco;
+
     var cliente = colMap.cliente !== -1 ? String(row[colMap.cliente] || "") : "";
     var contato = colMap.contato !== -1 ? String(row[colMap.contato] || "") : "";
     var endereco = colMap.endereco !== -1 ? String(row[colMap.endereco] || "") : "";
@@ -1944,9 +2017,12 @@ function readSalesFromSheet() {
       id: saleId,
       dateString: dateFormatted,
       vendedor: vendedor,
+      qtd: qtd,
       sku: sku,
+      precoUnitario: precoUnitario,
+      precoTotal: precoTotal,
       produto: produto,
-      preco: preco,
+      preco: precoUnitario || preco,
       cliente: cliente,
       contato: contato,
       endereco: endereco,

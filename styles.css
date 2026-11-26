@@ -873,6 +873,38 @@ html, body {
   margin-top: 1px;
 }
 
+.banner-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.btn-banner-add-product {
+  width: 34px;
+  height: 34px;
+  min-width: 34px;
+  border-radius: 50%;
+  background: #10b981;
+  color: white;
+  border: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  box-shadow: 0 2px 6px rgba(16, 185, 129, 0.4);
+  transition: transform 0.2s, background 0.2s, box-shadow 0.2s;
+}
+
+.btn-banner-add-product:hover {
+  background: #059669;
+  transform: scale(1.05);
+  box-shadow: 0 4px 10px rgba(16, 185, 129, 0.5);
+}
+
+.btn-banner-add-product:active {
+  transform: scale(0.95);
+}
+
 .btn-clean-ghost {
   display: inline-flex;
   align-items: center;
@@ -897,7 +929,7 @@ html, body {
 /* Dynamic Product Rows */
 .product-entry {
   position: relative;
-  margin-bottom: 15px;
+  margin-bottom: 12px;
   padding-bottom: 10px;
   border-bottom: 1px dashed var(--card-border);
 }
@@ -907,53 +939,132 @@ html, body {
   border-bottom: none;
 }
 
-.btn-add-product {
-  width: 32px;
-  height: 32px;
-  min-width: 32px;
-  border-radius: 50%;
-  background: #2dd4bf;
-  color: white;
+.product-row-flex {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+.product-row-flex .product-autocomplete-wrapper {
+  flex: 1;
+  min-width: 0;
+}
+
+/* Seletor Compacto de Quantidade (Qtd) */
+.stepper-qtd-box {
+  display: inline-flex;
+  align-items: center;
+  position: relative;
+  width: 62px;
+  min-width: 62px;
+  height: 42px;
+  background: var(--bg-input, #e2e8f0);
+  border: 1px solid var(--border-color, #cbd5e1);
+  border-radius: var(--radius-md, 8px);
+  overflow: hidden;
+  box-sizing: border-box;
+}
+
+.stepper-qtd-box:focus-within {
+  border-color: #10b981;
+  box-shadow: 0 0 0 2px rgba(16, 185, 129, 0.2);
+}
+
+.input-qtd {
+  width: 38px;
+  height: 100%;
   border: none;
+  background: transparent;
+  text-align: center;
+  font-size: 14.5px;
+  font-weight: 700;
+  color: var(--text-main, #1e293b);
+  padding: 0 2px;
+  outline: none;
+  -moz-appearance: textfield;
+}
+
+.input-qtd::-webkit-outer-spin-button,
+.input-qtd::-webkit-inner-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+
+.stepper-arrows {
+  display: flex;
+  flex-direction: column;
+  width: 22px;
+  height: 100%;
+  border-left: 1px solid rgba(0, 0, 0, 0.06);
+}
+
+.btn-stepper-up,
+.btn-stepper-down {
+  flex: 1;
   display: flex;
   align-items: center;
   justify-content: center;
-  cursor: pointer;
-  box-shadow: 0 2px 5px rgba(45, 212, 191, 0.4);
-  transition: transform 0.2s, background 0.2s;
-}
-
-.btn-add-product:hover {
-  background: #14b8a6;
-  transform: scale(1.05);
-}
-
-.btn-add-product:active {
-  transform: scale(0.95);
-}
-
-.btn-remove-product {
-  width: 32px;
-  height: 32px;
-  min-width: 32px;
-  border-radius: 50%;
-  background: var(--danger);
-  color: white;
   border: none;
+  background: transparent;
+  color: #64748b;
+  font-size: 8px;
+  line-height: 1;
+  cursor: pointer;
+  padding: 0;
+  transition: background 0.15s, color 0.15s;
+}
+
+.btn-stepper-up:hover,
+.btn-stepper-down:hover {
+  background: rgba(0, 0, 0, 0.06);
+  color: #0f172a;
+}
+
+.btn-stepper-up:active,
+.btn-stepper-down:active {
+  background: rgba(0, 0, 0, 0.12);
+}
+
+/* Preço Unid Flex & Lixeira */
+.preco-row-flex {
   display: flex;
+  gap: 10px;
+  align-items: center;
+}
+
+.preco-row-flex .prefix-input {
+  flex: 1;
+}
+
+.label-unid {
+  font-weight: 700;
+  color: inherit;
+}
+
+.btn-trash-product {
+  width: 36px;
+  height: 36px;
+  min-width: 36px;
+  border-radius: var(--radius-sm, 6px);
+  background: transparent;
+  color: #94a3b8;
+  border: 1px solid transparent;
+  display: inline-flex;
   align-items: center;
   justify-content: center;
   cursor: pointer;
-  box-shadow: 0 2px 5px rgba(239, 68, 68, 0.4);
-  transition: transform 0.2s, background 0.2s;
+  transition: all 0.2s ease;
+  padding: 0;
 }
 
-.btn-remove-product:hover {
-  background: #dc2626;
+.btn-trash-product:hover {
+  color: #ef4444;
+  background: rgba(239, 68, 68, 0.08);
+  border-color: rgba(239, 68, 68, 0.2);
   transform: scale(1.05);
 }
 
-.btn-remove-product:active {
+.btn-trash-product:active {
   transform: scale(0.95);
 }
 

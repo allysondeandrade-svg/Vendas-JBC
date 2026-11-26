@@ -3267,75 +3267,69 @@ window.formatAndSearchCEP = async function(elem) {
   }
 };
 
+window.stepQtd = function(btn, delta) {
+  const box = btn.closest('.stepper-qtd-box');
+  if (!box) return;
+  const input = box.querySelector('.input-qtd');
+  if (!input) return;
+  let current = parseInt(input.dataset.value || input.value.replace(/\D/g, '') || '1', 10);
+  if (isNaN(current) || current < 1) current = 1;
+  current = Math.max(1, current + delta);
+  input.dataset.value = current;
+  input.value = current + 'x';
+  if (window.SoundEffects && SoundEffects.playPop) SoundEffects.playPop();
+  recalculateTotals();
+};
+
+window.setupQtdInputEvents = function(input) {
+  if (!input || input._hasQtdBound) return;
+  input._hasQtdBound = true;
+
+  input.addEventListener('focus', function() {
+    let num = input.dataset.value || input.value.replace(/\D/g, '') || '1';
+    input.value = num;
+    input.select();
+  });
+
+  input.addEventListener('input', function() {
+    let clean = input.value.replace(/\D/g, '');
+    let num = parseInt(clean, 10);
+    if (!isNaN(num) && num > 0) {
+      input.dataset.value = num;
+    }
+    recalculateTotals();
+  });
+
+  input.addEventListener('blur', function() {
+    let clean = input.value.replace(/\D/g, '');
+    let num = parseInt(clean, 10);
+    if (isNaN(num) || num < 1) num = 1;
+    input.dataset.value = num;
+    input.value = num + 'x';
+    recalculateTotals();
+  });
+};
+
 window.updateProductRowButtons = function() {
   const container = document.getElementById('productsContainer');
   if (!container) return;
   const entries = container.querySelectorAll('.product-entry');
   
-  if (entries.length <= 1) {
-    // Se tiver apenas 1 produto, garante que mostre o botão de adicionar (+)
-    entries.forEach(entry => {
-      const wrapper = entry.querySelector('.input-wrapper');
-      if (wrapper) {
-        let actionBtn = wrapper.querySelector('.btn-add-product, .btn-remove-product');
-        if (!actionBtn) {
-          actionBtn = document.createElement('button');
-          wrapper.appendChild(actionBtn);
-        }
-        actionBtn.type = 'button';
-        actionBtn.className = 'btn-add-product';
-        actionBtn.id = 'btnAddProductRow';
-        actionBtn.title = 'Adicionar mais um produto';
-        actionBtn.onclick = function() { window.addEmptyProductRow(); };
-        actionBtn.innerHTML = `
-          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
-            <line x1="12" y1="5" x2="12" y2="19"></line>
-            <line x1="5" y1="12" x2="19" y2="12"></line>
-          </svg>
-        `;
+  entries.forEach((entry, idx) => {
+    const trashBtn = entry.querySelector('.btn-trash-product');
+    if (trashBtn) {
+      // Se houver mais de 1 linha de produto, mostra o botão de lixeira nas linhas adicionais (ou em todas se > 1)
+      if (entries.length > 1) {
+        trashBtn.style.display = 'inline-flex';
+      } else {
+        trashBtn.style.display = 'none';
       }
-    });
-  } else {
-    // Se tiver mais de 1 produto:
-    // Apenas a última linha (ou primeira) tem botão de adicionar? Normalmente cada linha intermediária tem remover (-), e pode-se permitir remover qualquer uma ou adicionar na primeira/última.
-    // Melhor padrão: todas as linhas têm o botão vermelho de remover (-), exceto a última ou primeira que também permite adicionar.
-    // O mais intuitivo: a primeira linha tem o botão de adicionar (+), e as linhas subsequentes têm o botão de remover (-). Ou se preferir, a última tem (+) e as outras têm (-).
-    // Conforme pedido: "Se tiver apenas um produto não deixe aparecer o botão de remover produto, mas sim o de adicionar o produto."
-    // Portanto: quando houver múltiplos produtos, a primeira linha tem botão de adicionar (+), e todas as demais têm o botão de remover (-).
-    entries.forEach((entry, idx) => {
-      const wrapper = entry.querySelector('.input-wrapper');
-      if (wrapper) {
-        let actionBtn = wrapper.querySelector('.btn-add-product, .btn-remove-product');
-        if (!actionBtn) {
-          actionBtn = document.createElement('button');
-          wrapper.appendChild(actionBtn);
-        }
-        actionBtn.type = 'button';
-        if (idx === 0) {
-          actionBtn.className = 'btn-add-product';
-          actionBtn.id = 'btnAddProductRow';
-          actionBtn.title = 'Adicionar mais um produto';
-          actionBtn.onclick = function() { window.addEmptyProductRow(); };
-          actionBtn.innerHTML = `
-            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
-              <line x1="12" y1="5" x2="12" y2="19"></line>
-              <line x1="5" y1="12" x2="19" y2="12"></line>
-            </svg>
-          `;
-        } else {
-          actionBtn.className = 'btn-remove-product';
-          actionBtn.removeAttribute('id');
-          actionBtn.title = 'Remover este produto';
-          actionBtn.onclick = function() { window.removeProductRow(actionBtn); };
-          actionBtn.innerHTML = `
-            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
-              <line x1="5" y1="12" x2="19" y2="12"></line>
-            </svg>
-          `;
-        }
-      }
-    });
-  }
+    }
+    const qtdInput = entry.querySelector('.input-qtd');
+    if (qtdInput) {
+      window.setupQtdInputEvents(qtdInput);
+    }
+  });
 };
 
 window.addEmptyProductRow = function(e) {
@@ -3355,7 +3349,7 @@ window.addEmptyProductRow = function(e) {
       <label for="inputProduto_${index}" class="form-label">
         Produto<span class="required-star">*</span>
       </label>
-      <div class="input-wrapper" style="display: flex; gap: 8px; align-items: center;">
+      <div class="input-wrapper product-row-flex">
         <div class="product-autocomplete-wrapper">
           <input type="text" id="inputProduto_${index}" name="produto" class="form-input input-produto" placeholder="Ex: Fritadeira, Fogão..." autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" required>
           <button type="button" class="btn-product-dropdown-toggle" tabindex="-1" title="Abrir lista de produtos">
@@ -3365,22 +3359,30 @@ window.addEmptyProductRow = function(e) {
           </button>
           <ul class="product-suggestions-dropdown" style="display: none;"></ul>
         </div>
-        <button type="button" class="btn-remove-product" onclick="window.removeProductRow(this)" title="Remover este produto">
-          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
-            <line x1="5" y1="12" x2="19" y2="12"></line>
-          </svg>
-        </button>
+        <div class="stepper-qtd-box" title="Quantidade">
+          <input type="text" id="inputQtd_${index}" class="input-qtd" inputmode="numeric" pattern="[0-9]*" value="1x" data-value="1">
+          <div class="stepper-arrows">
+            <button type="button" class="btn-stepper-up" onclick="window.stepQtd(this, 1)" tabindex="-1" title="Aumentar quantidade">▲</button>
+            <button type="button" class="btn-stepper-down" onclick="window.stepQtd(this, -1)" tabindex="-1" title="Diminuir quantidade">▼</button>
+          </div>
+        </div>
       </div>
     </div>
     <div class="form-row" id="row-preco-${index}">
       <label for="inputPreco_${index}" class="form-label">
-        Preço<span class="required-star">*</span>
+        Preço <span class="label-unid">Unid</span><span class="required-star">*</span>
       </label>
-      <div class="input-wrapper">
+      <div class="input-wrapper preco-row-flex">
         <div class="prefix-input">
           <span class="currency-prefix">R$</span>
-          <input type="tel" id="inputPreco_${index}" name="preco" class="form-input input-preco" placeholder="0,00" oninput="formatCurrencyInput(this)">
+          <input type="tel" id="inputPreco_${index}" name="preco" class="form-input input-preco" placeholder="0,00" required oninput="formatCurrencyInput(this)">
         </div>
+        <button type="button" class="btn-trash-product" onclick="window.removeProductRow(this)" title="Excluir produto">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="3 6 5 6 21 6"></polyline>
+            <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
+          </svg>
+        </button>
       </div>
     </div>
   `;
@@ -3395,6 +3397,9 @@ window.addEmptyProductRow = function(e) {
   
   const inputPreco = newRow.querySelector('.input-preco');
   inputPreco.addEventListener('input', onSellingPriceInputChange);
+  
+  const qtdInput = newRow.querySelector('.input-qtd');
+  window.setupQtdInputEvents(qtdInput);
   
   window.updateProductRowButtons();
   SoundEffects.playPop();
@@ -3416,8 +3421,17 @@ function getActiveProductsFromDOM() {
   entries.forEach(entry => {
     const prodInput = entry.querySelector('.input-produto');
     const precoInput = entry.querySelector('.input-preco');
+    const qtdInput = entry.querySelector('.input-qtd');
+
     const rawProduto = prodInput ? prodInput.value.trim() : '';
     const preco = precoInput ? parsePriceNumber(precoInput.value) : 0;
+    
+    let quantidade = 1;
+    if (qtdInput) {
+      let rawQtd = qtdInput.dataset.value || qtdInput.value.replace(/\D/g, '') || '1';
+      quantidade = parseInt(rawQtd, 10);
+      if (isNaN(quantidade) || quantidade < 1) quantidade = 1;
+    }
     
     const matched = findProductMatch(rawProduto);
     let basePrice = preco;
@@ -3440,14 +3454,15 @@ function getActiveProductsFromDOM() {
     }
 
     if (produtoNome) {
+      const subtotal = preco * quantidade;
       items.push({
         produto: produtoNome,
         sku: sku,
-        preco,
-        quantidade: 1,
-        subtotal: preco,
-        basePrice,
-        cost
+        preco: preco,
+        quantidade: quantidade,
+        subtotal: subtotal,
+        basePrice: basePrice,
+        cost: cost
       });
     }
   });
@@ -3520,11 +3535,16 @@ function clearSalesForm() {
     // clear the first one
     const firstProd = container.querySelector('.input-produto');
     const firstPreco = container.querySelector('.input-preco');
+    const firstQtd = container.querySelector('.input-qtd');
     if (firstProd) {
       firstProd.value = '';
       setupProductAutocomplete(firstProd);
     }
     if (firstPreco) firstPreco.value = '';
+    if (firstQtd) {
+      firstQtd.dataset.value = '1';
+      firstQtd.value = '1x';
+    }
     if (window.updateProductRowButtons) window.updateProductRowButtons();
   }
   
@@ -3660,13 +3680,16 @@ function handleSalesFormSubmit(e) {
       // Itera sobre cada produto criando um registro individual de venda
       items.forEach((item, idx) => {
         const itemPrecoNum = item.preco;
+        const itemQtd = item.quantidade || 1;
+        const itemSubtotal = item.subtotal || (itemPrecoNum * itemQtd);
+
         let itemComissao = '0,00';
         let itemLucro = '0,00';
         if (typeof item.basePrice === 'number' && typeof item.preco === 'number') {
-          itemComissao = formatBRL(item.preco - item.basePrice);
+          itemComissao = formatBRL((item.preco - item.basePrice) * itemQtd);
         }
         if (typeof item.basePrice === 'number' && typeof item.cost === 'number') {
-          itemLucro = formatBRL(item.basePrice - item.cost);
+          itemLucro = formatBRL((item.basePrice - item.cost) * itemQtd);
         }
 
         const individualSale = {
@@ -3674,16 +3697,19 @@ function handleSalesFormSubmit(e) {
           vendedor: newSale.vendedor,
           filial: newSale.filial,
           itens: [item],
+          qtd: itemQtd,
           sku: item.sku || '',
+          precoUnitario: formatBRL(itemPrecoNum),
+          precoTotal: formatBRL(itemSubtotal),
           produto: item.produto,
-          preco: formatBRL(itemPrecoNum),
+          preco: formatBRL(itemPrecoNum), // compatibilidade
           cliente: newSale.cliente,
           documento: newSale.documento,
           contato: newSale.contato,
           cep: newSale.cep,
           endereco: newSale.endereco,
           frete: (idx === 0) ? newSale.frete : 'Incluso',
-          total: formatBRL(itemPrecoNum),
+          total: formatBRL(itemSubtotal),
           data_entrega: newSale.data_entrega,
           pagamento: newSale.pagamento,
           parcelas: newSale.parcelas,
@@ -3697,7 +3723,7 @@ function handleSalesFormSubmit(e) {
 
         appState.sales.unshift(individualSale);
 
-        // Sincroniza cada item individualmente na planilha Google com seu próprio ID, SKU e Preço
+        // Sincroniza cada item individualmente na planilha Google com seu próprio ID, SKU, Qtd, Preço Unitário e Preço Total
         if (appState.config.googleSheetUrl && appState.config.autoSyncSheet) {
           syncSaleToGoogleSheets(individualSale);
         }
@@ -3706,7 +3732,14 @@ function handleSalesFormSubmit(e) {
       showToast(`✨ ${count} produtos registrados em linhas separadas com sucesso!`, 'success');
     } else {
       const singleItem = items[0] || {};
+      const singleQtd = singleItem.quantidade || 1;
+      const singlePrecoNum = singleItem.preco || 0;
+      const singleSubtotal = singleItem.subtotal || (singlePrecoNum * singleQtd);
+
+      newSale.qtd = singleQtd;
       newSale.sku = singleItem.sku || '';
+      newSale.precoUnitario = formatBRL(singlePrecoNum);
+      newSale.precoTotal = formatBRL(singleSubtotal);
       if (singleItem.produto) {
         newSale.produto = singleItem.produto;
       }
@@ -4394,8 +4427,11 @@ function generateWhatsappMessage(saleData) {
       if (nomeProduto.includes(' - ')) {
         nomeProduto = nomeProduto.split(' - ').slice(1).join(' - ');
       }
-      const pPreco = typeof item.preco === 'number' ? formatBRL(item.preco) : String(item.preco).replace('R$ ', '');
-      return `${nomeProduto.trim()} R$ ${pPreco}`;
+      const pPreco = typeof item.subtotal === 'number' 
+        ? formatBRL(item.subtotal) 
+        : (typeof item.preco === 'number' ? formatBRL(item.preco) : String(item.preco).replace('R$ ', ''));
+      const qtdPrefix = (item.quantidade && item.quantidade > 1) ? `${item.quantidade}x ` : '';
+      return `${qtdPrefix}${nomeProduto.trim()} R$ ${pPreco}`;
     }).join('\n');
   } else {
     // fallback if old sale
@@ -4403,8 +4439,9 @@ function generateWhatsappMessage(saleData) {
     if (nomeProduto.includes(' - ')) {
       nomeProduto = nomeProduto.split(' - ').slice(1).join(' - ');
     }
-    const pPreco = String(saleData.preco).replace('R$ ', '');
-    itensStr = `${nomeProduto.trim()} R$ ${pPreco}`;
+    const pPreco = String(saleData.precoTotal || saleData.total || saleData.preco).replace('R$ ', '');
+    const qtdPrefix = (saleData.qtd && saleData.qtd > 1) ? `${saleData.qtd}x ` : '';
+    return `${qtdPrefix}${nomeProduto.trim()} R$ ${pPreco}`;
   }
 
   // Format delivery date
@@ -5763,6 +5800,11 @@ function setupEventListeners() {
   const firstPrecoInput = document.getElementById('inputPreco_0');
   if (firstPrecoInput) {
     firstPrecoInput.addEventListener('input', onSellingPriceInputChange);
+  }
+
+  const firstQtdInput = document.getElementById('inputQtd_0');
+  if (firstQtdInput && window.setupQtdInputEvents) {
+    window.setupQtdInputEvents(firstQtdInput);
   }
 
   if (DOM.btnCalcComissao) DOM.btnCalcComissao.addEventListener('click', resetToProductRules);
