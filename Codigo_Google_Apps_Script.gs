@@ -39,33 +39,32 @@ function doPost(e) {
       return createJsonResponse({ status: "success", message: "Conexão com Google Sheets ativa!" });
     }
 
-    if (action === "addSale") {
-      var sale = payload.sale || payload;
+    if (action === "addSale" || action === "addSalesBatch") {
+      var lock = LockService.getScriptLock();
+      try {
+        lock.waitLock(15000); // Aguarda até 15s para evitar colisão entre gravações simultâneas
+      } catch (lockErr) {
+        console.warn("Lock não adquirido imediatamente:", lockErr);
+      }
+
       var sheet = getSalesSheet();
-      var dataHora = sale.dateString || Utilities.formatDate(new Date(), Session.getScriptTimeZone() || "America/Sao_Paulo", "dd/MM/yyyy HH:mm");
-
-      // Resolve o mapa dinâmico de colunas para garantir que cada dado vá para o cabeçalho correspondente
       var colMap = getSalesColumnMap(sheet);
-
-      // Carrega catálogo de produtos para auto-completar SKU e Nome caso falte algum
       var catalogProds = readProductsFromSheet();
+
       function resolveSkuAndProduct(skuIn, prodIn) {
         var s = String(skuIn || "").trim();
         var p = String(prodIn || "").trim();
 
-        // Se veio no formato "SKU - Nome"
         if (!s && p.indexOf(" - ") !== -1) {
           var parts = p.split(" - ");
           s = parts[0].trim();
           p = parts.slice(1).join(" - ").trim();
         }
 
-        // Tenta cruzar com o catálogo da aba P
         if (catalogProds && catalogProds.length > 0) {
           var pLower = p.toLowerCase();
           var sLower = s.toLowerCase();
 
-          // 1. Se tem SKU mas não tem Nome (ou Nome é "Não informado"), busca pelo SKU
           if (s && (!p || pLower === "não informado" || pLower === "nao informado")) {
             var mBySku = catalogProds.find(function(item) {
               return String(item.sku || "").trim().toLowerCase() === sLower;
@@ -75,7 +74,6 @@ function doPost(e) {
             }
           }
 
-          // 2. Se tem Nome mas não tem SKU, busca pelo Nome
           if (p && (!s || sLower === "não informado" || sLower === "nao informado")) {
             var mByName = catalogProds.find(function(item) {
               var catName = String(item.name || item.product || "").trim().toLowerCase();
@@ -86,7 +84,6 @@ function doPost(e) {
             }
           }
 
-          // 3. Se o SKU guardou o nome por engano (ex: SKU = "Fogão 6 Bocas RISK"), inverte se bater com o nome do produto
           if (s && !p) {
             var mNameMatch = catalogProds.find(function(item) {
               return String(item.name || item.product || "").trim().toLowerCase() === sLower;
@@ -101,7 +98,6 @@ function doPost(e) {
         return { sku: s, produto: p };
       }
 
-      // Helper para normalizar Unidade: Guarulhos -> GRU, Itaquera -> ITQ
       function formatFilialCode(val) {
         var str = String(val || "").toUpperCase().trim();
         if (str.indexOf("ITQ") !== -1 || str.indexOf("ITAQ") !== -1) return "ITQ";
@@ -109,105 +105,119 @@ function doPost(e) {
         return str ? str.substring(0, 3) : "GRU";
       }
 
-      // Se houver 2 ou mais produtos anotados na venda (caso enviado em lote único), cria uma linha para cada produto
-      if (sale.itens && Array.isArray(sale.itens) && sale.itens.length > 1) {
-        var count = sale.itens.length;
-        for (var idx = count - 1; idx >= 0; idx--) {
-          var item = sale.itens[idx];
-          var resolved = resolveSkuAndProduct(item.sku, item.produto || sale.produto);
-
-          var itemQtd = item.quantidade || item.qtd || 1;
-          var itemPrecoNum = (typeof item.preco === "number") ? item.preco : (parseFloat(String(item.preco || "0").replace(/\./g, "").replace(",", ".")) || 0);
-          var itemSubtotalNum = itemPrecoNum * itemQtd;
-
-          var itemPrecoStr = itemPrecoNum.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-          var itemSubtotalStr = itemSubtotalNum.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-
-          var itemComissao = "0,00";
-          var itemLucro = "0,00";
-          if (typeof item.basePrice === "number" && typeof item.preco === "number") {
-            itemComissao = ((item.preco - item.basePrice) * itemQtd).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-          }
-          if (typeof item.basePrice === "number" && typeof item.cost === "number") {
-            itemLucro = ((item.basePrice - item.cost) * itemQtd).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-          }
-
-          var itemData = {
-            dateString: dataHora,
-            vendedor: sale.vendedor || "",
-            filial: formatFilialCode(sale.filial || sale.unidade),
-            qtd: itemQtd,
-            sku: resolved.sku,
-            precoUnitario: itemPrecoStr,
-            precoTotal: itemSubtotalStr,
-            preco: itemPrecoStr,
-            produto: resolved.produto,
-            cliente: sale.cliente || "",
-            contato: sale.contato || "",
-            endereco: sale.endereco || "",
-            frete: (idx === 0) ? (sale.frete || "") : "Incluso",
-            pagamento: sale.pagamento || "",
-            observacao: count > 1 ? ("Item " + (idx + 1) + "/" + count + " - " + (sale.observacao || "")) : (sale.observacao || ""),
-            comissao: itemComissao !== "0,00" ? itemComissao : (sale.comissao || "0,00"),
-            lucro: itemLucro !== "0,00" ? itemLucro : (sale.lucro || "0,00"),
-            id: (sale.id || ("sale-" + new Date().getTime())) + "-" + (idx + 1)
-          };
-
-          insertSaleRowByMap(sheet, colMap, itemData);
-        }
+      // Se for uma lista de vendas (lote enviado pelo frontend para múltiplos produtos)
+      var salesList = [];
+      if (action === "addSalesBatch" && Array.isArray(payload.sales)) {
+        salesList = payload.sales;
       } else {
-        // Venda de 1 produto (ou item já desmembrado)
-        var singlePreco = sale.precoUnitario || sale.preco;
-        var inSku = sale.sku;
-        var inProd = sale.produto;
-        var inQtd = sale.qtd || 1;
-        var inPrecoTotal = sale.precoTotal || sale.total;
+        var singleOrGroup = payload.sale || payload;
+        // Se veio um objeto de venda com múltiplos itens
+        if (singleOrGroup.itens && Array.isArray(singleOrGroup.itens) && singleOrGroup.itens.length > 1) {
+          var count = singleOrGroup.itens.length;
+          for (var idx = 0; idx < count; idx++) {
+            var itm = singleOrGroup.itens[idx];
+            var itmQtd = itm.quantidade || itm.qtd || 1;
+            var itmPrecoNum = (typeof itm.preco === "number") ? itm.preco : (parseFloat(String(itm.preco || "0").replace(/\./g, "").replace(",", ".")) || 0);
+            var itmSubtotalNum = itmPrecoNum * itmQtd;
 
-        if (sale.itens && sale.itens.length === 1) {
-          var singleItm = sale.itens[0];
-          if (singleItm.preco !== undefined) {
-            singlePreco = typeof singleItm.preco === "number" 
-              ? singleItm.preco.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })
-              : singleItm.preco;
+            var itmPrecoStr = itmPrecoNum.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+            var itmSubtotalStr = itmSubtotalNum.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+            var itmComissao = "0,00";
+            var itmLucro = "0,00";
+            if (typeof itm.basePrice === "number" && typeof itm.preco === "number") {
+              itmComissao = ((itm.preco - itm.basePrice) * itmQtd).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+            }
+            if (typeof itm.basePrice === "number" && typeof itm.cost === "number") {
+              itmLucro = ((itm.basePrice - itm.cost) * itmQtd).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+            }
+
+            salesList.push({
+              dateString: singleOrGroup.dateString,
+              vendedor: singleOrGroup.vendedor,
+              filial: singleOrGroup.filial,
+              qtd: itmQtd,
+              sku: itm.sku,
+              produto: itm.produto,
+              precoUnitario: itmPrecoStr,
+              precoTotal: itmSubtotalStr,
+              preco: itmPrecoStr,
+              cliente: singleOrGroup.cliente,
+              contato: singleOrGroup.contato,
+              endereco: singleOrGroup.endereco,
+              frete: (idx === 0) ? (singleOrGroup.frete || "") : "Incluso",
+              pagamento: singleOrGroup.pagamento,
+              observacao: `Item ${idx + 1}/${count}${singleOrGroup.observacao && singleOrGroup.observacao !== 'Nenhuma' ? ' - ' + singleOrGroup.observacao : ''}`,
+              comissao: itmComissao !== "0,00" ? itmComissao : (singleOrGroup.comissao || "0,00"),
+              lucro: itmLucro !== "0,00" ? itmLucro : (singleOrGroup.lucro || "0,00"),
+              id: (singleOrGroup.id || ("sale-" + new Date().getTime())) + "-" + (idx + 1)
+            });
           }
-          if (singleItm.quantidade || singleItm.qtd) {
-            inQtd = singleItm.quantidade || singleItm.qtd;
+        } else {
+          salesList.push(singleOrGroup);
+        }
+      }
+
+      // Processa cada venda e insere na aba V
+      // Para manter a ordem correta das linhas inseridas no topo, insere na ordem reversa
+      for (var sIdx = salesList.length - 1; sIdx >= 0; sIdx--) {
+        var sItem = salesList[sIdx];
+        var sDataHora = sItem.dateString || Utilities.formatDate(new Date(), Session.getScriptTimeZone() || "America/Sao_Paulo", "dd/MM/yyyy HH:mm");
+
+        var sPreco = sItem.precoUnitario || sItem.preco;
+        var sSku = sItem.sku;
+        var sProd = sItem.produto;
+        var sQtd = sItem.qtd || 1;
+        var sPrecoTotal = sItem.precoTotal || sItem.total;
+
+        if (sItem.itens && sItem.itens.length === 1) {
+          var subItm = sItem.itens[0];
+          if (subItm.preco !== undefined) {
+            sPreco = typeof subItm.preco === "number" 
+              ? subItm.preco.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+              : subItm.preco;
           }
-          if (singleItm.subtotal !== undefined) {
-            inPrecoTotal = typeof singleItm.subtotal === "number"
-              ? singleItm.subtotal.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })
-              : singleItm.subtotal;
+          if (subItm.quantidade || subItm.qtd) sQtd = subItm.quantidade || subItm.qtd;
+          if (subItm.subtotal !== undefined) {
+            sPrecoTotal = typeof subItm.subtotal === "number"
+              ? subItm.subtotal.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+              : subItm.subtotal;
           }
-          if (!inSku) inSku = singleItm.sku || "";
-          if (!inProd) inProd = singleItm.produto || "";
+          if (!sSku) sSku = subItm.sku || "";
+          if (!sProd) sProd = subItm.produto || "";
         }
 
-        var resolvedSingle = resolveSkuAndProduct(inSku, inProd);
+        var res = resolveSkuAndProduct(sSku, sProd);
 
-        var saleDataToInsert = {
-          dateString: dataHora,
-          vendedor: sale.vendedor || "",
-          filial: formatFilialCode(sale.filial || sale.unidade),
-          qtd: inQtd,
-          sku: resolvedSingle.sku,
-          precoUnitario: singlePreco || "0,00",
-          precoTotal: inPrecoTotal || singlePreco || "0,00",
-          preco: singlePreco || "0,00",
-          produto: resolvedSingle.produto,
-          cliente: sale.cliente || "",
-          contato: sale.contato || "",
-          endereco: sale.endereco || "",
-          frete: sale.frete || "",
-          pagamento: sale.pagamento || "",
-          observacao: sale.observacao || "",
-          comissao: sale.comissao || "0,00",
-          lucro: sale.lucro || "0,00",
-          id: sale.id || ("sale-" + new Date().getTime())
+        var rowObj = {
+          dateString: sDataHora,
+          vendedor: sItem.vendedor || "",
+          filial: formatFilialCode(sItem.filial || sItem.unidade),
+          qtd: sQtd,
+          sku: res.sku,
+          precoUnitario: sPreco || "0,00",
+          precoTotal: sPrecoTotal || sPreco || "0,00",
+          preco: sPreco || "0,00",
+          produto: res.produto,
+          cliente: sItem.cliente || "",
+          contato: sItem.contato || "",
+          endereco: sItem.endereco || "",
+          frete: sItem.frete || "",
+          pagamento: sItem.pagamento || "",
+          observacao: sItem.observacao || "",
+          comissao: sItem.comissao || "0,00",
+          lucro: sItem.lucro || "0,00",
+          id: sItem.id || ("sale-" + new Date().getTime())
         };
 
-        insertSaleRowByMap(sheet, colMap, saleDataToInsert);
+        insertSaleRowByMap(sheet, colMap, rowObj);
       }
-      return createJsonResponse({ status: "success", message: "Venda gravada com sucesso na aba V!" });
+
+      try {
+        lock.releaseLock();
+      } catch (e) {}
+
+      return createJsonResponse({ status: "success", message: salesList.length + " produto(s) gravado(s) com sucesso na aba V!" });
     }
 
     if (action === "editSale") {

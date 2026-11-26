@@ -3677,6 +3677,7 @@ function handleSalesFormSubmit(e) {
     if (items.length > 1) {
       const baseId = 'sale-' + Date.now();
       const count = items.length;
+      const batchList = [];
       
       // Itera sobre cada produto criando um registro individual de venda
       items.forEach((item, idx) => {
@@ -3723,12 +3724,13 @@ function handleSalesFormSubmit(e) {
         };
 
         appState.sales.unshift(individualSale);
-
-        // Sincroniza cada item individualmente na planilha Google com seu próprio ID, SKU, Qtd, Preço Unitário e Preço Total
-        if (appState.config.googleSheetUrl && appState.config.autoSyncSheet) {
-          syncSaleToGoogleSheets(individualSale);
-        }
+        batchList.push(individualSale);
       });
+
+      // Sincroniza o lote inteiro de uma vez só no Google Sheets (evita condições de corrida e perda de linhas)
+      if (appState.config.googleSheetUrl && appState.config.autoSyncSheet) {
+        syncSalesBatchToGoogleSheets(batchList);
+      }
 
       showToast(`✨ ${count} produtos registrados em linhas separadas com sucesso!`, 'success');
     } else {
@@ -6377,10 +6379,31 @@ async function syncSaleToGoogleSheets(sale) {
     const result = await res.json();
     if (result && result.status === 'success') {
       updateGoogleSheetStatusUI('connected');
-      // showToast('☁️ Venda sincronizada na Planilha Google!', 'success');
     }
   } catch (err) {
     console.warn('Erro ao sincronizar venda com Google Sheets:', err);
+    updateGoogleSheetStatusUI('connected');
+  }
+}
+
+async function syncSalesBatchToGoogleSheets(salesList) {
+  const url = appState.config.googleSheetUrl;
+  if (!url || !appState.config.autoSyncSheet || !Array.isArray(salesList) || salesList.length === 0) return;
+
+  try {
+    updateGoogleSheetStatusUI('syncing', `Gravando ${salesList.length} itens...`);
+    const res = await fetch(url, {
+      method: 'POST',
+      redirect: 'follow',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify({ action: 'addSalesBatch', sales: salesList })
+    });
+    const result = await res.json();
+    if (result && result.status === 'success') {
+      updateGoogleSheetStatusUI('connected');
+    }
+  } catch (err) {
+    console.warn('Erro ao sincronizar lote de vendas com Google Sheets:', err);
     updateGoogleSheetStatusUI('connected');
   }
 }
