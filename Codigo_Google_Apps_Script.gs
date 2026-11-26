@@ -353,90 +353,112 @@ function doPost(e) {
   }
 }
 
-// Helper para mapear dinamicamente os índices de cada coluna da aba de Vendas ("V")
+// Helper robusto para mapear cada coluna da aba "V" pelos cabeçalhos reais da linha 1
 function getSalesColumnMap(sheet) {
+  // Antes de mapear, corrige automaticamente anomalias de colunas duplicadas ou fora de ordem
+  cleanUpSalesHeaders(sheet);
+
   var lastCol = Math.max(sheet.getLastColumn(), 1);
   var headerValues = sheet.getRange(1, 1, 1, lastCol).getValues()[0];
   var headers = headerValues.map(function(h) { return String(h || "").toLowerCase().trim(); });
 
-  // 1. Localiza a coluna de Quantidade / Qtd
-  var idxQtd = headers.findIndex(function(h) {
-    return h === "qtd" || h.indexOf("qtd") !== -1 || h.indexOf("quant") !== -1;
-  });
-
-  // 2. Localiza a coluna de SKU (exclusivamente procurando "sku")
-  var idxSku = headers.findIndex(function(h) { return h === "sku" || h.indexOf("sku") !== -1; });
-
-  // 3. Localiza Preço Unitário e Preço Total (ou Preço geral)
-  var idxPrecoUnitario = headers.findIndex(function(h) {
-    return h.indexOf("unitár") !== -1 || h.indexOf("unit") !== -1 || h.indexOf("unid") !== -1;
-  });
-
-  var idxPrecoTotal = headers.findIndex(function(h) {
-    return (h.indexOf("preço total") !== -1 || h.indexOf("preco total") !== -1 || (h.indexOf("total") !== -1 && h.indexOf("pre") !== -1));
-  });
-
-  // Coluna de Preço clássica (caso a planilha tenha apenas "Preço (R$)")
-  var idxPreco = headers.findIndex(function(h, colIdx) {
-    if (colIdx === idxPrecoUnitario || colIdx === idxPrecoTotal) return false;
-    return h.indexOf("preço") !== -1 || h.indexOf("preco") !== -1 || h.indexOf("valor") !== -1; 
-  });
-  if (idxPreco === -1) {
-    idxPreco = idxPrecoUnitario !== -1 ? idxPrecoUnitario : idxPrecoTotal;
-  }
-
-  // 4. Localiza a coluna de ID Venda (procurando "id venda", "id_venda", ou "id")
-  var idxId = headers.findIndex(function(h) { 
-    return h.indexOf("id venda") !== -1 || h.indexOf("id_venda") !== -1 || h === "id"; 
-  });
-  if (idxId === -1) {
-    // Se não achou com "id", verifica se a última coluna serve de ID
-    idxId = headers.length - 1;
-  }
-
-  // 5. Localiza a coluna de Produto
-  // Deve conter "produto", "prod", "item", "descri", MAS NÃO PODE SER a coluna de SKU, Preço, Qtd ou ID!
-  var reserved = [idxQtd, idxSku, idxPrecoUnitario, idxPrecoTotal, idxPreco, idxId];
-  var idxProduto = headers.findIndex(function(h, i) {
-    if (reserved.indexOf(i) !== -1) return false;
-    return h.indexOf("produto") !== -1 || h.indexOf("prod") !== -1 || h.indexOf("item") !== -1 || h.indexOf("descri") !== -1 || h.indexOf("nome") !== -1;
-  });
-
-  // Fallbacks caso os cabeçalhos sejam atípicos
-  if (idxProduto === -1) {
-    if (idxSku === 3 && idxPrecoUnitario === 4 && idxPrecoTotal === 5) idxProduto = 6; // Layout foto usuário: C=Qtd, D=SKU, E=Preço Unitário, F=Preço Total, G=Produto
-    else if (idxSku === 2 && idxPreco === 3) idxProduto = 4;
-    else if (idxSku === 2 && idxPreco === 4) idxProduto = 3;
-    else idxProduto = idxSku !== -1 ? (idxSku + 1) : 6;
-  }
-
-  function findIdxExcluding(names, fallback, excludeIndices) {
-    for (var i = 0; i < names.length; i++) {
-      var n = names[i];
+  function findExactOrIncludes(matches, excludeIdxs) {
+    // 1ª passada: match exato
+    for (var m = 0; m < matches.length; m++) {
+      var target = matches[m].toLowerCase();
       var idx = headers.findIndex(function(h, colIdx) {
-        if (excludeIndices && excludeIndices.indexOf(colIdx) !== -1) return false;
-        return h.indexOf(n) !== -1;
+        if (excludeIdxs && excludeIdxs.indexOf(colIdx) !== -1) return false;
+        return h === target;
       });
       if (idx !== -1) return idx;
     }
-    return fallback;
+    // 2ª passada: substring match
+    for (var m2 = 0; m2 < matches.length; m2++) {
+      var target2 = matches[m2].toLowerCase();
+      var idx2 = headers.findIndex(function(h, colIdx) {
+        if (excludeIdxs && excludeIdxs.indexOf(colIdx) !== -1) return false;
+        return h.indexOf(target2) !== -1;
+      });
+      if (idx2 !== -1) return idx2;
+    }
+    return -1;
   }
 
-  var usedIndices = [idxQtd, idxSku, idxPrecoUnitario, idxPrecoTotal, idxPreco, idxProduto, idxId];
+  var used = [];
 
-  var idxData = findIdxExcluding(["data"], 0, usedIndices);
-  var idxVendedor = findIdxExcluding(["vendedor", "vend"], 1, usedIndices);
-  var idxFilial = findIdxExcluding(["unidade", "filial", "loja", "unid", "polo"], -1, usedIndices);
-  if (idxFilial !== -1) usedIndices.push(idxFilial);
+  // Data/Hora (primeira coluna contendo "data")
+  var idxData = findExactOrIncludes(["data/hora", "data", "data e hora"], used);
+  if (idxData === -1) idxData = 0;
+  used.push(idxData);
 
-  var idxCliente = findIdxExcluding(["cliente", "comprador"], 7, usedIndices);
-  var idxContato = findIdxExcluding(["contato", "telefone", "tel", "celular", "whats"], 8, usedIndices);
-  var idxEndereco = findIdxExcluding(["endereço", "endereco", "local"], 9, usedIndices);
-  var idxFrete = findIdxExcluding(["frete"], 10, usedIndices);
-  var idxPagamento = findIdxExcluding(["pagamento", "pagto", "forma"], 11, usedIndices);
-  var idxObservacao = findIdxExcluding(["observa", "obs"], 12, usedIndices);
-  var idxComissao = findIdxExcluding(["comissão", "comissao"], 13, usedIndices);
-  var idxLucro = findIdxExcluding(["lucro"], 14, usedIndices);
+  // Vendedor
+  var idxVendedor = findExactOrIncludes(["vendedor", "vend"], used);
+  if (idxVendedor !== -1) used.push(idxVendedor);
+
+  // Unidade / Filial
+  var idxFilial = findExactOrIncludes(["unidade", "filial", "loja", "unid", "polo"], used);
+  if (idxFilial !== -1) used.push(idxFilial);
+
+  // Qtd (Quantidade)
+  var idxQtd = findExactOrIncludes(["qtd", "quantidade", "quant"], used);
+  if (idxQtd !== -1) used.push(idxQtd);
+
+  // SKU
+  var idxSku = findExactOrIncludes(["sku", "código", "codigo"], used);
+  if (idxSku !== -1) used.push(idxSku);
+
+  // Preço Unitário
+  var idxPrecoUnitario = findExactOrIncludes(["preço unitário (r$)", "preço unitário", "preco unitario", "unitário", "unitario", "preço unid", "preco unid"], used);
+  if (idxPrecoUnitario !== -1) used.push(idxPrecoUnitario);
+
+  // Preço Total
+  var idxPrecoTotal = findExactOrIncludes(["preço total (r$)", "preço total", "preco total", "total (r$)", "valor total", "preço total"], used);
+  if (idxPrecoTotal !== -1) used.push(idxPrecoTotal);
+
+  // Preço genérico (caso a planilha use apenas uma coluna de Preço)
+  var idxPreco = findExactOrIncludes(["preço (r$)", "preco (r$)", "preço", "preco", "valor"], used);
+  if (idxPreco === -1) {
+    idxPreco = idxPrecoUnitario !== -1 ? idxPrecoUnitario : idxPrecoTotal;
+  } else {
+    used.push(idxPreco);
+  }
+
+  // ID Venda
+  var idxId = findExactOrIncludes(["id venda", "id_venda", "idvenda", "id"], used);
+  if (idxId !== -1) used.push(idxId);
+
+  // Produto
+  var idxProduto = findExactOrIncludes(["produto", "nome do produto", "prod", "item", "descrição", "descricao"], used);
+  if (idxProduto !== -1) used.push(idxProduto);
+
+  // Outros campos secundários
+  var idxCliente = findExactOrIncludes(["cliente", "comprador", "nome cliente"], used);
+  if (idxCliente !== -1) used.push(idxCliente);
+
+  var idxContato = findExactOrIncludes(["contato", "telefone", "tel", "celular", "whats"], used);
+  if (idxContato !== -1) used.push(idxContato);
+
+  var idxEndereco = findExactOrIncludes(["endereço", "endereco", "local"], used);
+  if (idxEndereco !== -1) used.push(idxEndereco);
+
+  var idxFrete = findExactOrIncludes(["frete"], used);
+  if (idxFrete !== -1) used.push(idxFrete);
+
+  var idxPagamento = findExactOrIncludes(["pagamento", "pagto", "forma"], used);
+  if (idxPagamento !== -1) used.push(idxPagamento);
+
+  var idxObservacao = findExactOrIncludes(["observação", "observacao", "obs"], used);
+  if (idxObservacao !== -1) used.push(idxObservacao);
+
+  var idxComissao = findExactOrIncludes(["comissão (r$)", "comissão", "comissao"], used);
+  if (idxComissao !== -1) used.push(idxComissao);
+
+  var idxLucro = findExactOrIncludes(["lucro (r$)", "lucro"], used);
+  if (idxLucro !== -1) used.push(idxLucro);
+
+  if (idxId === -1) {
+    idxId = headers.length - 1;
+  }
 
   return {
     headersCount: headers.length,
@@ -459,6 +481,39 @@ function getSalesColumnMap(sheet) {
     lucro: idxLucro,
     id: idxId
   };
+}
+
+// Corrige e normaliza os cabeçalhos da linha 1 da aba V para evitar colunas duplicadas
+function cleanUpSalesHeaders(sheet) {
+  var lastCol = Math.max(sheet.getLastColumn(), 1);
+  var range = sheet.getRange(1, 1, 1, lastCol);
+  var rawHeaders = range.getValues()[0];
+  var modified = false;
+
+  // Se a coluna B estiver duplicada como "Data/Hora", remove a duplicata imediatamente
+  var firstH = String(rawHeaders[0] || "").trim().toLowerCase();
+  var secondH = String(rawHeaders[1] || "").trim().toLowerCase();
+  if (firstH.indexOf("data") !== -1 && secondH.indexOf("data") !== -1) {
+    sheet.deleteColumn(2);
+    modified = true;
+    lastCol = Math.max(sheet.getLastColumn(), 1);
+    rawHeaders = sheet.getRange(1, 1, 1, lastCol).getValues()[0];
+  }
+
+  // Verifica se a coluna Unidade existe. Se não existir, insere após Vendedor
+  var headersLower = rawHeaders.map(function(h) { return String(h || "").trim().toLowerCase(); });
+  var hasUnidade = headersLower.some(function(h) {
+    return h === "unidade" || h.indexOf("unidade") !== -1 || h === "filial" || h.indexOf("filial") !== -1;
+  });
+
+  if (!hasUnidade) {
+    var vIdx = headersLower.findIndex(function(h) { return h.indexOf("vendedor") !== -1; });
+    var afterCol = (vIdx !== -1) ? (vIdx + 1) : 2;
+    sheet.insertColumnAfter(afterCol);
+    sheet.getRange(1, afterCol + 1).setValue("Unidade");
+    sheet.getRange(1, afterCol + 1).setFontWeight("bold").setBackground("#5925dc").setFontColor("#ffffff");
+    modified = true;
+  }
 }
 
 function buildSaleRowArray(colMap, saleData) {
@@ -526,9 +581,15 @@ function updateSaleRowByMap(sheet, colMap, rowNum, editData, existingRow) {
  * Basta selecionar "setupSheets" no menu superior de funções e clicar em "Executar".
  */
 function setupSheets() {
-  var salesSheet = getSalesSheet();
+  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  var sheet = ss.getSheetByName(SHEET_NAMES.SALES) || ss.getSheetByName("Vendas") || ss.getSheetByName("vendas");
+  if (sheet) {
+    cleanUpSalesHeaders(sheet);
+  } else {
+    sheet = getSalesSheet();
+  }
   var prodsSheet = getProductsSheet();
-  SpreadsheetApp.getUi().alert("✅ Abas 'V' e 'P' configuradas com sucesso com todas as colunas (incluindo Unidade)!");
+  SpreadsheetApp.getUi().alert("✅ Aba de Vendas ('V') normalizada com os cabeçalhos oficiais: Data/Hora, Vendedor, Unidade, Qtd, SKU, Preço Unitário (R$), Preço Total (R$), Produto, Cliente, Contato, Endereço, Frete, Pagamento, Observação, Comissão (R$), Lucro (R$), ID Venda!");
 }
 
 // Localiza ou cria a aba de Vendas ("V" ou "Vendas")
@@ -546,30 +607,13 @@ function getSalesSheet() {
     sheet.appendRow(headers);
     formatHeaderRow(sheet, headers.length);
   } else {
-    ensureSalesHeadersLayout(sheet);
+    cleanUpSalesHeaders(sheet);
   }
   return sheet;
 }
 
-// Garante que a aba V possua a coluna Unidade (se não existir, cria automaticamente após Vendedor)
 function ensureSalesHeadersLayout(sheet) {
-  var lastCol = Math.max(sheet.getLastColumn(), 1);
-  var rawHeaders = sheet.getRange(1, 1, 1, lastCol).getValues()[0];
-  var headers = rawHeaders.map(function(h) { return String(h || "").trim().toLowerCase(); });
-
-  var hasUnidade = headers.some(function(h) {
-    return h === "unidade" || h.indexOf("unidade") !== -1 || h === "filial" || h.indexOf("filial") !== -1 || h === "loja";
-  });
-
-  // Se a coluna de Unidade / Filial não existir na planilha, insere automaticamente após Vendedor
-  if (!hasUnidade) {
-    var idxVendedor = headers.findIndex(function(h) { return h.indexOf("vendedor") !== -1 || h.indexOf("vend") !== -1; });
-    var insertAfterCol = (idxVendedor !== -1) ? (idxVendedor + 1) : 2;
-    sheet.insertColumnAfter(insertAfterCol);
-    var newColIdx = insertAfterCol + 1;
-    sheet.getRange(1, newColIdx).setValue("Unidade");
-    sheet.getRange(1, newColIdx).setFontWeight("bold").setBackground("#5925dc").setFontColor("#ffffff");
-  }
+  cleanUpSalesHeaders(sheet);
 }
 
 // Localiza ou cria a aba Produtos (prioriza "P", depois "Produtos")
