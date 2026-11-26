@@ -1799,8 +1799,8 @@ function getSalesSheet() {
   var ss = SpreadsheetApp.getActiveSpreadsheet();
   var sheet = ss.getSheetByName(SHEET_NAMES.SALES) || ss.getSheetByName("Vendas") || ss.getSheetByName("vendas");
   var headers = [
-    "Data/Hora", "Vendedor", "SKU", "Produto", "Preço (R$)", 
-    "Cliente", "Contato", "Endereço", "Frete", 
+    "Data/Hora", "Vendedor", "Unidade", "Qtd", "SKU", "Preço Unitário (R$)", "Preço Total (R$)", 
+    "Produto", "Cliente", "Contato", "Endereço", "Frete", 
     "Pagamento", "Observação", "Comissão (R$)", "Lucro (R$)", "ID Venda"
   ];
 
@@ -1814,27 +1814,25 @@ function getSalesSheet() {
   return sheet;
 }
 
-// Garante que os cabeçalhos da aba V estejam na ordem exata e esperada
+// Garante que a aba V possua a coluna Unidade (se não existir, cria automaticamente após Vendedor)
 function ensureSalesHeadersLayout(sheet) {
   var lastCol = Math.max(sheet.getLastColumn(), 1);
   var rawHeaders = sheet.getRange(1, 1, 1, lastCol).getValues()[0];
   var headers = rawHeaders.map(function(h) { return String(h || "").trim().toLowerCase(); });
 
-  // Se a aba tem cabeçalhos mas a ordem ficou invertida (ex: Preço antes de Produto) ou falta coluna SKU/ID
-  var hasSku = headers.indexOf("sku") !== -1;
-  var idxProduto = headers.findIndex(function(h) { return h.indexOf("prod") !== -1; });
-  var idxPreco = headers.findIndex(function(h) { return h.indexOf("preço") !== -1 || h.indexOf("preco") !== -1 || h.indexOf("valor") !== -1; });
+  var hasUnidade = headers.some(function(h) {
+    return h === "unidade" || h.indexOf("unidade") !== -1 || h === "filial" || h.indexOf("filial") !== -1 || h === "loja";
+  });
 
-  // Se não tem SKU e tem poucas colunas antigas, insere a coluna SKU após Vendedor
-  if (!hasSku &amp;&amp; headers.length &lt;= 13) {
-    sheet.insertColumnAfter(2); // Coluna C
-    sheet.getRange(1, 3).setValue("SKU");
+  // Se a coluna de Unidade / Filial não existir na planilha, insere automaticamente após Vendedor
+  if (!hasUnidade) {
+    var idxVendedor = headers.findIndex(function(h) { return h.indexOf("vendedor") !== -1 || h.indexOf("vend") !== -1; });
+    var insertAfterCol = (idxVendedor !== -1) ? (idxVendedor + 1) : 2;
+    sheet.insertColumnAfter(insertAfterCol);
+    var newColIdx = insertAfterCol + 1;
+    sheet.getRange(1, newColIdx).setValue("Unidade");
+    sheet.getRange(1, newColIdx).setFontWeight("bold").setBackground("#5925dc").setFontColor("#ffffff");
   }
-
-  // Se Preço veio antes de Produto na linha 1 (ex: Coluna D = Preço e Coluna E = Produto como na foto enviada),
-  // normaliza o cabeçalho oficial para: Coluna C: SKU, Coluna D: Produto, Coluna E: Preço (R$) ou Coluna D: Preço, Coluna E: Produto
-  // Para evitar quebrar linhas antigas, nós ajustamos a escrita via getSalesColumnMap(sheet),
-  // e garantimos que a linha de cabeçalho tenha o nome certo de cada coluna.
 }
 
 // Localiza ou cria a aba Produtos (prioriza "P", depois "Produtos")
