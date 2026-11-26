@@ -3318,11 +3318,12 @@ window.updateProductRowButtons = function() {
   entries.forEach((entry, idx) => {
     const trashBtn = entry.querySelector('.btn-trash-product');
     if (trashBtn) {
-      // Se houver mais de 1 linha de produto, mostra o botão de lixeira nas linhas adicionais (ou em todas se > 1)
+      // Se houver mais de 1 linha de produto, a lixeira fica visível.
+      // Se houver apenas 1 linha, a lixeira recebe .is-hidden para manter exatamente o mesmo espaçamento do seletor 1x acima.
       if (entries.length > 1) {
-        trashBtn.style.display = 'inline-flex';
+        trashBtn.classList.remove('is-hidden');
       } else {
-        trashBtn.style.display = 'none';
+        trashBtn.classList.add('is-hidden');
       }
     }
     const qtdInput = entry.querySelector('.input-qtd');
