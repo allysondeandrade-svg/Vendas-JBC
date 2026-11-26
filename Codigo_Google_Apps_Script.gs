@@ -101,6 +101,14 @@ function doPost(e) {
         return { sku: s, produto: p };
       }
 
+      // Helper para normalizar Unidade: Guarulhos -> GRU, Itaquera -> ITQ
+      function formatFilialCode(val) {
+        var str = String(val || "").toUpperCase().trim();
+        if (str.indexOf("ITQ") !== -1 || str.indexOf("ITAQ") !== -1) return "ITQ";
+        if (str.indexOf("GRU") !== -1 || str.indexOf("GUAR") !== -1) return "GRU";
+        return str ? str.substring(0, 3) : "GRU";
+      }
+
       // Se houver 2 ou mais produtos anotados na venda (caso enviado em lote único), cria uma linha para cada produto
       if (sale.itens && Array.isArray(sale.itens) && sale.itens.length > 1) {
         var count = sale.itens.length;
@@ -127,6 +135,7 @@ function doPost(e) {
           var itemData = {
             dateString: dataHora,
             vendedor: sale.vendedor || "",
+            filial: formatFilialCode(sale.filial || sale.unidade),
             qtd: itemQtd,
             sku: resolved.sku,
             precoUnitario: itemPrecoStr,
@@ -178,6 +187,7 @@ function doPost(e) {
         var saleDataToInsert = {
           dateString: dataHora,
           vendedor: sale.vendedor || "",
+          filial: formatFilialCode(sale.filial || sale.unidade),
           qtd: inQtd,
           sku: resolvedSingle.sku,
           precoUnitario: singlePreco || "0,00",
@@ -406,6 +416,9 @@ function getSalesColumnMap(sheet) {
 
   var idxData = findIdxExcluding(["data"], 0, usedIndices);
   var idxVendedor = findIdxExcluding(["vendedor", "vend"], 1, usedIndices);
+  var idxFilial = findIdxExcluding(["unidade", "filial", "loja", "unid", "polo"], -1, usedIndices);
+  if (idxFilial !== -1) usedIndices.push(idxFilial);
+
   var idxCliente = findIdxExcluding(["cliente", "comprador"], 7, usedIndices);
   var idxContato = findIdxExcluding(["contato", "telefone", "tel", "celular", "whats"], 8, usedIndices);
   var idxEndereco = findIdxExcluding(["endereço", "endereco", "local"], 9, usedIndices);
@@ -419,6 +432,7 @@ function getSalesColumnMap(sheet) {
     headersCount: headers.length,
     data: idxData,
     vendedor: idxVendedor,
+    filial: idxFilial,
     qtd: idxQtd,
     sku: idxSku,
     precoUnitario: idxPrecoUnitario,
@@ -443,6 +457,7 @@ function buildSaleRowArray(colMap, saleData) {
 
   if (colMap.data !== -1) row[colMap.data] = saleData.dateString || "";
   if (colMap.vendedor !== -1) row[colMap.vendedor] = saleData.vendedor || "";
+  if (colMap.filial !== -1) row[colMap.filial] = saleData.filial || "GRU";
   if (colMap.qtd !== -1) row[colMap.qtd] = saleData.qtd !== undefined ? saleData.qtd : 1;
   if (colMap.sku !== -1) row[colMap.sku] = saleData.sku || "";
   if (colMap.precoUnitario !== -1) row[colMap.precoUnitario] = saleData.precoUnitario || saleData.preco || "0,00";
@@ -475,6 +490,7 @@ function updateSaleRowByMap(sheet, colMap, rowNum, editData, existingRow) {
   
   if (colMap.data !== -1 && editData.dateString !== undefined) row[colMap.data] = editData.dateString;
   if (colMap.vendedor !== -1 && editData.vendedor !== undefined) row[colMap.vendedor] = editData.vendedor;
+  if (colMap.filial !== -1 && editData.filial !== undefined) row[colMap.filial] = editData.filial;
   if (colMap.qtd !== -1 && editData.qtd !== undefined) row[colMap.qtd] = editData.qtd;
   if (colMap.sku !== -1 && editData.sku !== undefined) row[colMap.sku] = editData.sku;
   if (colMap.precoUnitario !== -1 && editData.precoUnitario !== undefined) row[colMap.precoUnitario] = editData.precoUnitario;
@@ -720,6 +736,7 @@ function readSalesFromSheet() {
     }
 
     var vendedor = colMap.vendedor !== -1 ? String(row[colMap.vendedor] || "") : "";
+    var filial = colMap.filial !== -1 ? String(row[colMap.filial] || "GRU").trim() : "GRU";
     var qtd = colMap.qtd !== -1 ? (parseInt(row[colMap.qtd], 10) || 1) : 1;
     var sku = colMap.sku !== -1 ? String(row[colMap.sku] || "") : "";
     var precoUnitario = colMap.precoUnitario !== -1 ? String(row[colMap.precoUnitario] || "") : "";
@@ -743,6 +760,7 @@ function readSalesFromSheet() {
       id: saleId,
       dateString: dateFormatted,
       vendedor: vendedor,
+      filial: filial,
       qtd: qtd,
       sku: sku,
       precoUnitario: precoUnitario,
