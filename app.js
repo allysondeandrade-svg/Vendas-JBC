@@ -3318,12 +3318,11 @@ window.updateProductRowButtons = function() {
   entries.forEach((entry, idx) => {
     const trashBtn = entry.querySelector('.btn-trash-product');
     if (trashBtn) {
-      // Se houver mais de 1 linha de produto, a lixeira fica visível.
-      // Se houver apenas 1 linha, a lixeira recebe .is-hidden para manter exatamente o mesmo espaçamento do seletor 1x acima.
-      if (entries.length > 1) {
-        trashBtn.classList.remove('is-hidden');
+      trashBtn.classList.remove('is-hidden');
+      if (entries.length === 1) {
+        trashBtn.setAttribute('title', 'Limpar campos');
       } else {
-        trashBtn.classList.add('is-hidden');
+        trashBtn.setAttribute('title', 'Excluir produto');
       }
     }
     const qtdInput = entry.querySelector('.input-qtd');
@@ -3407,10 +3406,34 @@ window.addEmptyProductRow = function(e) {
 };
 
 window.removeProductRow = function(button) {
+  const container = document.getElementById('productsContainer');
+  const entries = container ? container.querySelectorAll('.product-entry') : [];
   const row = button.closest('.product-entry');
-  if (row) {
-    row.remove();
+
+  if (entries.length <= 1) {
+    // Apenas 1 produto na lista: função LIMPAR
+    if (row) {
+      const prodInput = row.querySelector('.input-produto');
+      const precoInput = row.querySelector('.input-preco');
+      const qtdInput = row.querySelector('.input-qtd');
+
+      if (prodInput) {
+        prodInput.value = '';
+        setupProductAutocomplete(prodInput);
+      }
+      if (precoInput) precoInput.value = '';
+      if (qtdInput) {
+        qtdInput.dataset.value = '1';
+        qtdInput.value = '1x';
+      }
+    }
+  } else {
+    // 2 ou mais produtos na lista: função EXCLUIR
+    if (row) {
+      row.remove();
+    }
   }
+
   window.updateProductRowButtons();
   recalculateTotals();
   SoundEffects.playPop();
