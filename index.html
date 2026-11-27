@@ -426,7 +426,7 @@
           <!-- HISTÓRICO DE VENDAS (SUB-ABA) -->
           <div class="sales-history-container" id="salesHistorySection" style="display: none;">
             
-            <!-- Top Action Header: Relatório de Vendas com Botão Ver Detalhes alinhado -->
+            <!-- Top Action Header: Relatório de Vendas com Botão Atualizar alinhado -->
             <div class="history-top-action-bar">
               <div class="history-title-group">
                 <h4>Relatório de Vendas</h4>
@@ -438,67 +438,6 @@
                   </svg>
                   <span id="syncHistoryBtnText">Atualizar</span>
                 </button>
-                <button type="button" class="btn-toggle-perf-header" id="btnTogglePerfTable" title="Ver detalhes do desempenho dos vendedores">
-                  <span id="perfToggleText">Ver Detalhes</span>
-                  <svg id="perfArrowIcon" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.5">
-                    <polyline points="6 9 12 15 18 9"></polyline>
-                  </svg>
-                </button>
-              </div>
-            </div>
-
-            <!-- Date Filter Presets & Controls -->
-            <div class="history-date-filter-box">
-              <div class="date-presets-nav">
-                <button type="button" class="date-preset-pill active" data-range="all">Todos</button>
-                <button type="button" class="date-preset-pill" data-range="today">Hoje</button>
-                <button type="button" class="date-preset-pill" data-range="week">7 Dias</button>
-                <button type="button" class="date-preset-pill" data-range="month">Este Mês</button>
-                <button type="button" class="date-preset-pill" data-range="select-month">Por Mês</button>
-                <button type="button" class="date-preset-pill" data-range="custom">Personalizado</button>
-              </div>
-
-              <!-- Month Selection Row (hidden by default) -->
-              <div class="custom-date-row month-select-row" id="monthSelectContainer" style="display: none;">
-                <div class="date-input-group">
-                  <label for="filterSelectMonth">Mês:</label>
-                  <select id="filterSelectMonth" class="date-picker-input">
-                    <option value="">Selecione o Mês</option>
-                    <option value="0">Janeiro</option>
-                    <option value="1">Fevereiro</option>
-                    <option value="2">Março</option>
-                    <option value="3">Abril</option>
-                    <option value="4">Maio</option>
-                    <option value="5">Junho</option>
-                    <option value="6">Julho</option>
-                    <option value="7">Agosto</option>
-                    <option value="8">Setembro</option>
-                    <option value="9">Outubro</option>
-                    <option value="10">Novembro</option>
-                    <option value="11">Dezembro</option>
-                  </select>
-                </div>
-                <div class="date-input-group" style="max-width: 110px;">
-                  <label for="filterSelectYear">Ano:</label>
-                  <select id="filterSelectYear" class="date-picker-input">
-                    <!-- Populated dynamically -->
-                  </select>
-                </div>
-                <button type="button" class="btn-clear-date" id="btnClearMonthFilter" title="Limpar filtro de mês">&times;</button>
-              </div>
-
-              <!-- Custom Date Range (hidden by default) -->
-              <div class="custom-date-row" id="customDateContainer" style="display: none;">
-                <div class="date-input-group">
-                  <label for="filterDateStart">De:</label>
-                  <input type="date" id="filterDateStart" class="date-picker-input">
-                </div>
-                <div class="date-input-group">
-                  <label for="filterDateEnd">Até:</label>
-                  <input type="date" id="filterDateEnd" class="date-picker-input">
-                </div>
-                <button type="button" class="btn-apply-date" id="btnApplyDateFilter">Filtrar</button>
-                <button type="button" class="btn-clear-date" id="btnClearDateFilter" title="Limpar filtro de data">&times;</button>
               </div>
             </div>
 

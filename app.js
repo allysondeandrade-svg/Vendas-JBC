@@ -5941,21 +5941,25 @@ function setupEventListeners() {
     });
   }
 
-  DOM.btnApplyDateFilter.addEventListener('click', () => {
-    appState.historyFilter.dateStart = DOM.filterDateStart.value;
-    appState.historyFilter.dateEnd = DOM.filterDateEnd.value;
-    renderSalesHistory();
-    SoundEffects.playPop();
-  });
+  if (DOM.btnApplyDateFilter) {
+    DOM.btnApplyDateFilter.addEventListener('click', () => {
+      appState.historyFilter.dateStart = DOM.filterDateStart ? DOM.filterDateStart.value : '';
+      appState.historyFilter.dateEnd = DOM.filterDateEnd ? DOM.filterDateEnd.value : '';
+      renderSalesHistory();
+      SoundEffects.playPop();
+    });
+  }
 
-  DOM.btnClearDateFilter.addEventListener('click', () => {
-    DOM.filterDateStart.value = '';
-    DOM.filterDateEnd.value = '';
-    appState.historyFilter.dateStart = '';
-    appState.historyFilter.dateEnd = '';
-    renderSalesHistory();
-    SoundEffects.playPop();
-  });
+  if (DOM.btnClearDateFilter) {
+    DOM.btnClearDateFilter.addEventListener('click', () => {
+      if (DOM.filterDateStart) DOM.filterDateStart.value = '';
+      if (DOM.filterDateEnd) DOM.filterDateEnd.value = '';
+      appState.historyFilter.dateStart = '';
+      appState.historyFilter.dateEnd = '';
+      renderSalesHistory();
+      SoundEffects.playPop();
+    });
+  }
 
   // History Seller dropdown
   DOM.filterSellerSelect.addEventListener('change', (e) => {
