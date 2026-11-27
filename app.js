@@ -3408,18 +3408,21 @@ window.addEmptyProductRow = function(e) {
 window.removeProductRow = function(button) {
   const container = document.getElementById('productsContainer');
   const entries = container ? container.querySelectorAll('.product-entry') : [];
-  const row = button.closest('.product-entry');
+  const row = button ? button.closest('.product-entry') : null;
 
+  // Se houver 1 ou menos produtos, NUNCA exclui do DOM: apenas limpa os campos
   if (entries.length <= 1) {
-    // Apenas 1 produto na lista: função LIMPAR
-    if (row) {
-      const prodInput = row.querySelector('.input-produto');
-      const precoInput = row.querySelector('.input-preco');
-      const qtdInput = row.querySelector('.input-qtd');
+    const targetEntry = row || (container ? container.querySelector('.product-entry') : null);
+    if (targetEntry) {
+      const prodInput = targetEntry.querySelector('.input-produto');
+      const precoInput = targetEntry.querySelector('.input-preco');
+      const qtdInput = targetEntry.querySelector('.input-qtd');
 
       if (prodInput) {
         prodInput.value = '';
-        setupProductAutocomplete(prodInput);
+        if (typeof setupProductAutocomplete === 'function') {
+          setupProductAutocomplete(prodInput);
+        }
       }
       if (precoInput) precoInput.value = '';
       if (qtdInput) {
@@ -3428,9 +3431,14 @@ window.removeProductRow = function(button) {
       }
     }
   } else {
-    // 2 ou mais produtos na lista: função EXCLUIR
+    // 2 ou mais produtos: exclui a linha clicada
     if (row) {
       row.remove();
+    }
+    // Garantia de segurança extra: se por qualquer motivo removeu e ficou sem nenhuma linha, recria uma
+    const remaining = container ? container.querySelectorAll('.product-entry') : [];
+    if (remaining.length === 0 && typeof window.addEmptyProductRow === 'function') {
+      window.addEmptyProductRow();
     }
   }
 
