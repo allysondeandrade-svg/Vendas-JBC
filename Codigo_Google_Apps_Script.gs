@@ -395,8 +395,8 @@ function getSalesColumnMap(sheet) {
   var idxVendedor = findExactOrIncludes(["vendedor", "vend"], used);
   if (idxVendedor !== -1) used.push(idxVendedor);
 
-  // Unidade / Filial
-  var idxFilial = findExactOrIncludes(["unidade", "filial", "loja", "unid", "polo"], used);
+  // Local (Unidade / Filial)
+  var idxFilial = findExactOrIncludes(["local", "localização", "localizacao", "unidade", "filial", "loja", "unid", "polo"], used);
   if (idxFilial !== -1) used.push(idxFilial);
 
   // Qtd (Quantidade)
@@ -438,7 +438,7 @@ function getSalesColumnMap(sheet) {
   var idxContato = findExactOrIncludes(["contato", "telefone", "tel", "celular", "whats"], used);
   if (idxContato !== -1) used.push(idxContato);
 
-  var idxEndereco = findExactOrIncludes(["endereço", "endereco", "local"], used);
+  var idxEndereco = findExactOrIncludes(["endereço", "endereco", "endereço entrega"], used);
   if (idxEndereco !== -1) used.push(idxEndereco);
 
   var idxFrete = findExactOrIncludes(["frete"], used);
@@ -500,17 +500,17 @@ function cleanUpSalesHeaders(sheet) {
     rawHeaders = sheet.getRange(1, 1, 1, lastCol).getValues()[0];
   }
 
-  // Verifica se a coluna Unidade existe. Se não existir, insere após Vendedor
+  // Verifica se a coluna Local existe. Se não existir, insere após Vendedor
   var headersLower = rawHeaders.map(function(h) { return String(h || "").trim().toLowerCase(); });
-  var hasUnidade = headersLower.some(function(h) {
-    return h === "unidade" || h.indexOf("unidade") !== -1 || h === "filial" || h.indexOf("filial") !== -1;
+  var hasLocal = headersLower.some(function(h) {
+    return h === "local" || h.indexOf("local") !== -1 || h === "unidade" || h.indexOf("unidade") !== -1 || h === "filial" || h.indexOf("filial") !== -1;
   });
 
-  if (!hasUnidade) {
+  if (!hasLocal) {
     var vIdx = headersLower.findIndex(function(h) { return h.indexOf("vendedor") !== -1; });
     var afterCol = (vIdx !== -1) ? (vIdx + 1) : 2;
     sheet.insertColumnAfter(afterCol);
-    sheet.getRange(1, afterCol + 1).setValue("Unidade");
+    sheet.getRange(1, afterCol + 1).setValue("Local");
     sheet.getRange(1, afterCol + 1).setFontWeight("bold").setBackground("#5925dc").setFontColor("#ffffff");
     modified = true;
   }
@@ -589,7 +589,7 @@ function setupSheets() {
     sheet = getSalesSheet();
   }
   var prodsSheet = getProductsSheet();
-  SpreadsheetApp.getUi().alert("✅ Aba de Vendas ('V') normalizada com os cabeçalhos oficiais: Data/Hora, Vendedor, Unidade, Qtd, SKU, Preço Unitário (R$), Preço Total (R$), Produto, Cliente, Contato, Endereço, Frete, Pagamento, Observação, Comissão (R$), Lucro (R$), ID Venda!");
+  SpreadsheetApp.getUi().alert("✅ Aba de Vendas ('V') normalizada com os cabeçalhos oficiais: Data/Hora, Vendedor, Local, Qtd, SKU, Preço Unitário (R$), Preço Total (R$), Produto, Cliente, Contato, Endereço, Frete, Pagamento, Observação, Comissão (R$), Lucro (R$), ID Venda!");
 }
 
 // Localiza ou cria a aba de Vendas ("V" ou "Vendas")
@@ -597,7 +597,7 @@ function getSalesSheet() {
   var ss = SpreadsheetApp.getActiveSpreadsheet();
   var sheet = ss.getSheetByName(SHEET_NAMES.SALES) || ss.getSheetByName("Vendas") || ss.getSheetByName("vendas");
   var headers = [
-    "Data/Hora", "Vendedor", "Unidade", "Qtd", "SKU", "Preço Unitário (R$)", "Preço Total (R$)", 
+    "Data/Hora", "Vendedor", "Local", "Qtd", "SKU", "Preço Unitário (R$)", "Preço Total (R$)", 
     "Produto", "Cliente", "Contato", "Endereço", "Frete", 
     "Pagamento", "Observação", "Comissão (R$)", "Lucro (R$)", "ID Venda"
   ];
