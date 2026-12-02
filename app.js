@@ -2394,7 +2394,7 @@ let appState = {
     comissaoPadrao: 10,
     whatsTelefone: '',
     whatsMsgTemplate: DEFAULT_WHATSAPP_TEMPLATE,
-    googleSheetUrl: 'https://script.google.com/macros/s/AKfycbyJZaNIi5mSaISu1wHyD1hZjrvWzsXL9jLCrnG8uchQCNKfBFZJyV3liD0qFwjugkRd/exec',
+    googleSheetUrl: 'https://script.google.com/macros/s/AKfycbw85oWProUShX6y_oarW8x9U2SIMvns5Q4iBNCuJIKMe0jgHa30Mls5JyN_7Pv9zU7E/exec',
     autoSyncSheet: true
   },
   currentEditingProductId: null,
@@ -2832,6 +2832,14 @@ function loadDataFromStorage() {
     const savedConfig = localStorage.getItem(STORAGE_KEYS.CONFIG);
     if (savedConfig) {
       appState.config = Object.assign(appState.config, JSON.parse(savedConfig));
+    }
+
+    // Migração automática: substitui a URL antiga da implantação pela URL oficial atualizada
+    const OLD_SHEET_URL = 'https://script.google.com/macros/s/AKfycbyJZaNIi5mSaISu1wHyD1hZjrvWzsXL9jLCrnG8uchQCNKfBFZJyV3liD0qFwjugkRd/exec';
+    const NEW_SHEET_URL = 'https://script.google.com/macros/s/AKfycbw85oWProUShX6y_oarW8x9U2SIMvns5Q4iBNCuJIKMe0jgHa30Mls5JyN_7Pv9zU7E/exec';
+    if (!appState.config.googleSheetUrl || appState.config.googleSheetUrl === OLD_SHEET_URL) {
+      appState.config.googleSheetUrl = NEW_SHEET_URL;
+      localStorage.setItem(STORAGE_KEYS.CONFIG, JSON.stringify(appState.config));
     }
   } catch (err) {
     console.warn('Erro ao carregar do localStorage, usando valores padrão.', err);
