@@ -5345,6 +5345,133 @@ const TAXAS_MAQUININHA = {
   }
 };
 
+// ============================================================================
+// CALCULADORA NORMAL INTEGRADA À CALCULADORA DE TAXAS
+// ============================================================================
+const basicCalcState = {
+  current: '0',
+  previous: null,
+  operator: null,
+  resetNext: false,
+  hasEdited: false
+};
+
+function updateBasicCalcUI() {
+  const disp = document.getElementById('basicCalcDisplay');
+  const expr = document.getElementById('basicCalcExpr');
+  if (disp) {
+    disp.textContent = basicCalcState.current.replace('.', ',');
+  }
+  if (expr) {
+    if (basicCalcState.previous !== null && basicCalcState.operator) {
+      const opSymbol = { '+': '+', '-': '−', '*': '×', '/': '÷' }[basicCalcState.operator] || basicCalcState.operator;
+      expr.textContent = `${String(basicCalcState.previous).replace('.', ',')} ${opSymbol}`;
+    } else {
+      expr.textContent = '';
+    }
+  }
+}
+
+window.openBasicCalcModal = function() {
+  const modal = document.getElementById('basicCalcModal');
+  if (!modal) return;
+  basicCalcState.current = '0';
+  basicCalcState.previous = null;
+  basicCalcState.operator = null;
+  basicCalcState.resetNext = false;
+  basicCalcState.hasEdited = false;
+  updateBasicCalcUI();
+  modal.style.display = 'flex';
+  if (typeof SoundEffects !== 'undefined' && SoundEffects.playPop) SoundEffects.playPop();
+};
+
+window.closeBasicCalcModal = function(applyValue = true) {
+  const modal = document.getElementById('basicCalcModal');
+  if (applyValue && basicCalcState.hasEdited) {
+    if (basicCalcState.previous !== null && basicCalcState.operator && !basicCalcState.resetNext) {
+      window.basicCalcEquals(true);
+    }
+    const finalNum = parseFloat(basicCalcState.current);
+    if (!isNaN(finalNum) && isFinite(finalNum) && finalNum > 0 && DOM.calcValueInput) {
+      DOM.calcValueInput.value = formatBRL(finalNum);
+      window.recalculateSimulator();
+    }
+  }
+  if (modal) modal.style.display = 'none';
+};
+
+window.basicCalcDigit = function(d) {
+  basicCalcState.hasEdited = true;
+  if (basicCalcState.resetNext) {
+    basicCalcState.current = (d === '.') ? '0.' : d;
+    basicCalcState.resetNext = false;
+  } else {
+    if (d === '.') {
+      if (!basicCalcState.current.includes('.')) {
+        basicCalcState.current += '.';
+      }
+    } else {
+      basicCalcState.current = (basicCalcState.current === '0') ? d : (basicCalcState.current + d);
+    }
+  }
+  updateBasicCalcUI();
+};
+
+window.basicCalcOp = function(op) {
+  basicCalcState.hasEdited = true;
+  const curVal = parseFloat(basicCalcState.current);
+  if (isNaN(curVal)) return;
+
+  if (basicCalcState.previous !== null && basicCalcState.operator && !basicCalcState.resetNext) {
+    window.basicCalcEquals(true);
+  }
+  basicCalcState.previous = parseFloat(basicCalcState.current);
+  basicCalcState.operator = op;
+  basicCalcState.resetNext = true;
+  updateBasicCalcUI();
+};
+
+window.basicCalcEquals = function(silent = false) {
+  if (basicCalcState.previous === null || !basicCalcState.operator) return;
+  const a = basicCalcState.previous;
+  const b = parseFloat(basicCalcState.current);
+  if (isNaN(b)) return;
+
+  let res = 0;
+  if (basicCalcState.operator === '+') res = a + b;
+  else if (basicCalcState.operator === '-') res = a - b;
+  else if (basicCalcState.operator === '*') res = a * b;
+  else if (basicCalcState.operator === '/') res = (b !== 0) ? (a / b) : 0;
+
+  res = Math.round(res * 100) / 100;
+  basicCalcState.current = String(res);
+  basicCalcState.previous = null;
+  basicCalcState.operator = null;
+  basicCalcState.resetNext = true;
+  basicCalcState.hasEdited = true;
+  updateBasicCalcUI();
+  if (!silent && typeof SoundEffects !== 'undefined' && SoundEffects.playPop) SoundEffects.playPop();
+};
+
+window.basicCalcClear = function() {
+  basicCalcState.current = '0';
+  basicCalcState.previous = null;
+  basicCalcState.operator = null;
+  basicCalcState.resetNext = false;
+  basicCalcState.hasEdited = false;
+  updateBasicCalcUI();
+};
+
+window.basicCalcBackspace = function() {
+  if (basicCalcState.resetNext) return;
+  if (basicCalcState.current.length <= 1) {
+    basicCalcState.current = '0';
+  } else {
+    basicCalcState.current = basicCalcState.current.slice(0, -1);
+  }
+  updateBasicCalcUI();
+};
+
 const TAXAS_MERCADO_LIVRE_PCT = {
   1: 3.48,
   2: 7.38,
