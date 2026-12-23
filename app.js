@@ -2721,6 +2721,15 @@ document.addEventListener('DOMContentLoaded', () => {
       DOM.inputDataEntrega.value = `${yyyy}-${mm}-${dd}`;
     }
 
+    // Selo "Novo" na aba Calculadora visível apenas até 31/12/2026
+    const badgeCalcNovo = document.getElementById('tabBadgeCalcNovo');
+    if (badgeCalcNovo) {
+      const limiteNovo = new Date(2026, 11, 31, 23, 59, 59);
+      if (new Date() > limiteNovo) {
+        badgeCalcNovo.style.display = 'none';
+      }
+    }
+
     // Auto-fetch from Google Sheets in background if URL is configured
     if (appState.config.googleSheetUrl && appState.config.autoSyncSheet) {
       fetchDataFromGoogleSheets(true);

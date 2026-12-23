@@ -500,6 +500,20 @@ html, body {
   line-height: 1.15;
 }
 
+.tab-badge-new {
+  display: inline-block;
+  font-size: 9px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.4px;
+  color: #ffffff;
+  background: #2563eb;
+  padding: 1px 6px;
+  border-radius: 999px;
+  line-height: 1.3;
+  margin-top: 2px;
+}
+
 .calc-soon-tag {
   font-size: 10px;
   font-weight: 800;
