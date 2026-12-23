@@ -493,11 +493,11 @@ html, body {
 }
 
 .calc-title-badge-group h3 {
-  font-size: 14.5px;
+  font-size: 16px;
   font-weight: 800;
   color: var(--text-main);
   margin: 0;
-  white-space: nowrap;
+  line-height: 1.15;
 }
 
 .calc-soon-tag {
