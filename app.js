@@ -5671,11 +5671,10 @@ window.shareCalculatorPrintJpeg = async function() {
 
   ctx.fillStyle = '#f8fafc';
   ctx.font = 'bold 21px Arial, sans-serif';
-  ctx.textAlign = 'left';
-  ctx.fillText('PARCELAS', 28, headerH + 36);
-  ctx.textAlign = 'right';
-  ctx.fillText(mode === 'ASSUMIR' ? 'TOTAL A RECEBER' : 'TOTAL A COBRAR', W - 270, headerH + 36);
-  ctx.fillText('PARCELA', W - 28, headerH + 36);
+  ctx.textAlign = 'center';
+  ctx.fillText('PARCELAS', 120, headerH + 36);
+  ctx.fillText(mode === 'ASSUMIR' ? 'TOTAL A RECEBER' : 'TOTAL A COBRAR', 420, headerH + 36);
+  ctx.fillText('PARCELA', 700, headerH + 36);
 
   linhas.forEach((l, i) => {
     const y = headerH + tableHeadH + i * rowH;
@@ -5690,19 +5689,18 @@ window.shareCalculatorPrintJpeg = async function() {
     ctx.lineTo(W, y + rowH);
     ctx.stroke();
 
-    ctx.textAlign = 'left';
+    ctx.textAlign = 'center';
     ctx.fillStyle = '#334155';
     ctx.font = 'bold 22px Arial, sans-serif';
-    ctx.fillText(l.label, 28, y + 35);
+    ctx.fillText(l.label, 120, y + 35);
 
-    ctx.textAlign = 'right';
     ctx.fillStyle = '#64748b';
     ctx.font = '600 22px Arial, sans-serif';
-    ctx.fillText(l.total, W - 270, y + 35);
+    ctx.fillText(l.total, 420, y + 35);
 
-    ctx.fillStyle = machine === 'MERCADO_LIVRE' ? '#64748b' : '#047857';
+    ctx.fillStyle = '#64748b';
     ctx.font = 'bold 24px Arial, sans-serif';
-    ctx.fillText(l.parcela, W - 28, y + 35);
+    ctx.fillText(l.parcela, 700, y + 35);
   });
 
   canvas.toBlob(async (blob) => {
