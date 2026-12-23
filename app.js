@@ -5468,6 +5468,13 @@ const TAXAS_MERCADO_LIVRE_PCT = {
   12: 13.23
 };
 
+window.clearCalcValueInput = function() {
+  if (DOM.calcValueInput) {
+    DOM.calcValueInput.value = '00,00';
+    window.recalculateSimulator();
+  }
+};
+
 window.setCalcMachine = function(machine) {
   const input = document.getElementById('calcMachineInput');
   if (input) input.value = machine;
@@ -5475,15 +5482,16 @@ window.setCalcMachine = function(machine) {
   const btnTon = document.getElementById('btnMachineTon');
   const btnML = document.getElementById('btnMachineML');
   const brandBox = document.getElementById('calcBrandBox');
+  const brandStaticML = document.getElementById('calcBrandStaticML');
   const captureArea = document.getElementById('calcCaptureArea');
 
   if (btnTon) btnTon.classList.toggle('active', machine === 'TON');
   if (btnML) btnML.classList.toggle('active', machine === 'MERCADO_LIVRE');
   if (brandBox) brandBox.style.display = (machine === 'MERCADO_LIVRE') ? 'none' : 'block';
+  if (brandStaticML) brandStaticML.style.display = (machine === 'MERCADO_LIVRE') ? 'flex' : 'none';
   if (captureArea) captureArea.classList.toggle('machine-ml', machine === 'MERCADO_LIVRE');
 
   window.recalculateSimulator();
-  if (typeof SoundEffects !== 'undefined' && SoundEffects.playPop) SoundEffects.playPop();
 };
 
 function adjustCalcInputFontSize() {
@@ -5521,7 +5529,7 @@ window.recalculateSimulator = function() {
       const pct = TAXAS_MERCADO_LIVRE_PCT[p];
       const fator = 1 / (1 - pct / 100);
       linhas.push({
-        label: p === 1 ? 'CRÉDITO 1X' : `PARCELADO ${p}X`,
+        label: `${p}x`,
         parcelas: p,
         fator: fator
       });
@@ -5529,19 +5537,19 @@ window.recalculateSimulator = function() {
   } else {
     const tabelaTaxas = (TAXAS_MAQUININHA[mode] && TAXAS_MAQUININHA[mode][brand]) ? TAXAS_MAQUININHA[mode][brand] : TAXAS_MAQUININHA.REPASSAR.ELO_AMEX;
     linhas = [
-      { label: 'DÉBITO', parcelas: 1, fator: tabelaTaxas.DEBITO },
-      { label: 'CRÉDITO 1X', parcelas: 1, fator: tabelaTaxas[1] },
-      { label: 'PARCELADO 2X', parcelas: 2, fator: tabelaTaxas[2] },
-      { label: 'PARCELADO 3X', parcelas: 3, fator: tabelaTaxas[3] },
-      { label: 'PARCELADO 4X', parcelas: 4, fator: tabelaTaxas[4] },
-      { label: 'PARCELADO 5X', parcelas: 5, fator: tabelaTaxas[5] },
-      { label: 'PARCELADO 6X', parcelas: 6, fator: tabelaTaxas[6] },
-      { label: 'PARCELADO 7X', parcelas: 7, fator: tabelaTaxas[7] },
-      { label: 'PARCELADO 8X', parcelas: 8, fator: tabelaTaxas[8] },
-      { label: 'PARCELADO 9X', parcelas: 9, fator: tabelaTaxas[9] },
-      { label: 'PARCELADO 10X', parcelas: 10, fator: tabelaTaxas[10] },
-      { label: 'PARCELADO 11X', parcelas: 11, fator: tabelaTaxas[11] },
-      { label: 'PARCELADO 12X', parcelas: 12, fator: tabelaTaxas[12] }
+      { label: 'Débito', parcelas: 1, fator: tabelaTaxas.DEBITO },
+      { label: '1x', parcelas: 1, fator: tabelaTaxas[1] },
+      { label: '2x', parcelas: 2, fator: tabelaTaxas[2] },
+      { label: '3x', parcelas: 3, fator: tabelaTaxas[3] },
+      { label: '4x', parcelas: 4, fator: tabelaTaxas[4] },
+      { label: '5x', parcelas: 5, fator: tabelaTaxas[5] },
+      { label: '6x', parcelas: 6, fator: tabelaTaxas[6] },
+      { label: '7x', parcelas: 7, fator: tabelaTaxas[7] },
+      { label: '8x', parcelas: 8, fator: tabelaTaxas[8] },
+      { label: '9x', parcelas: 9, fator: tabelaTaxas[9] },
+      { label: '10x', parcelas: 10, fator: tabelaTaxas[10] },
+      { label: '11x', parcelas: 11, fator: tabelaTaxas[11] },
+      { label: '12x', parcelas: 12, fator: tabelaTaxas[12] }
     ];
   }
 
@@ -5586,7 +5594,7 @@ window.shareCalculatorPrintJpeg = async function() {
       const total = mode === 'REPASSAR' ? valorBase * fator : valorBase / fator;
       const parcela = mode === 'REPASSAR' ? (total / p) : (valorBase / p);
       linhas.push({
-        label: p === 1 ? 'CRÉDITO 1X' : `PARCELADO ${p}X`,
+        label: `${p}x`,
         total: `R$ ${formatBRL(total)}`,
         parcela: `R$ ${formatBRL(parcela)}`
       });
@@ -5594,19 +5602,19 @@ window.shareCalculatorPrintJpeg = async function() {
   } else {
     const tabelaTaxas = (TAXAS_MAQUININHA[mode] && TAXAS_MAQUININHA[mode][brandVal]) ? TAXAS_MAQUININHA[mode][brandVal] : TAXAS_MAQUININHA.REPASSAR.ELO_AMEX;
     const raw = [
-      { label: 'DÉBITO', p: 1, f: tabelaTaxas.DEBITO },
-      { label: 'CRÉDITO 1X', p: 1, f: tabelaTaxas[1] },
-      { label: 'PARCELADO 2X', p: 2, f: tabelaTaxas[2] },
-      { label: 'PARCELADO 3X', p: 3, f: tabelaTaxas[3] },
-      { label: 'PARCELADO 4X', p: 4, f: tabelaTaxas[4] },
-      { label: 'PARCELADO 5X', p: 5, f: tabelaTaxas[5] },
-      { label: 'PARCELADO 6X', p: 6, f: tabelaTaxas[6] },
-      { label: 'PARCELADO 7X', p: 7, f: tabelaTaxas[7] },
-      { label: 'PARCELADO 8X', p: 8, f: tabelaTaxas[8] },
-      { label: 'PARCELADO 9X', p: 9, f: tabelaTaxas[9] },
-      { label: 'PARCELADO 10X', p: 10, f: tabelaTaxas[10] },
-      { label: 'PARCELADO 11X', p: 11, f: tabelaTaxas[11] },
-      { label: 'PARCELADO 12X', p: 12, f: tabelaTaxas[12] }
+      { label: 'Débito', p: 1, f: tabelaTaxas.DEBITO },
+      { label: '1x', p: 1, f: tabelaTaxas[1] },
+      { label: '2x', p: 2, f: tabelaTaxas[2] },
+      { label: '3x', p: 3, f: tabelaTaxas[3] },
+      { label: '4x', p: 4, f: tabelaTaxas[4] },
+      { label: '5x', p: 5, f: tabelaTaxas[5] },
+      { label: '6x', p: 6, f: tabelaTaxas[6] },
+      { label: '7x', p: 7, f: tabelaTaxas[7] },
+      { label: '8x', p: 8, f: tabelaTaxas[8] },
+      { label: '9x', p: 9, f: tabelaTaxas[9] },
+      { label: '10x', p: 10, f: tabelaTaxas[10] },
+      { label: '11x', p: 11, f: tabelaTaxas[11] },
+      { label: '12x', p: 12, f: tabelaTaxas[12] }
     ];
     linhas = raw.map(r => {
       const total = mode === 'REPASSAR' ? valorBase * r.f : valorBase / r.f;
@@ -5664,7 +5672,7 @@ window.shareCalculatorPrintJpeg = async function() {
   ctx.fillStyle = '#f8fafc';
   ctx.font = 'bold 21px Arial, sans-serif';
   ctx.textAlign = 'left';
-  ctx.fillText('PARCELAMENTO', 28, headerH + 36);
+  ctx.fillText('PARCELAS', 28, headerH + 36);
   ctx.textAlign = 'right';
   ctx.fillText(mode === 'ASSUMIR' ? 'TOTAL A RECEBER' : 'TOTAL A COBRAR', W - 270, headerH + 36);
   ctx.fillText('PARCELA', W - 28, headerH + 36);
