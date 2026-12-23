@@ -493,10 +493,11 @@ html, body {
 }
 
 .calc-title-badge-group h3 {
-  font-size: 16px;
-  font-weight: 700;
+  font-size: 14.5px;
+  font-weight: 800;
   color: var(--text-main);
   margin: 0;
+  white-space: nowrap;
 }
 
 .calc-soon-tag {
@@ -738,6 +739,17 @@ html, body {
   border-color: #10b981;
   color: #ffffff;
   box-shadow: 0 2px 8px rgba(16, 185, 129, 0.25);
+}
+
+#btnMachineML.calc-machine-pill.active {
+  background: #facc15;
+  border-color: #eab308;
+  color: #1e293b;
+  box-shadow: 0 2px 8px rgba(234, 179, 8, 0.3);
+}
+
+.calc-table-capture-area.machine-ml .calc-excel-table td.col-parcela {
+  color: #64748b;
 }
 
 .calc-excel-header {
@@ -1967,19 +1979,30 @@ html, body {
   background: var(--card-bg);
   border: 1px solid var(--card-border);
   border-radius: var(--radius-md);
-  padding: 12px 14px;
+  padding: 12px;
   box-shadow: var(--shadow-sm);
   display: flex;
   justify-content: space-between;
   align-items: center;
+  gap: 8px;
+  overflow: hidden;
+}
+
+.product-info {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
 }
 
 .product-info h5 {
-  font-size: 14.5px;
+  font-size: 14px;
   font-weight: 700;
   color: var(--text-main);
   margin-bottom: 3px;
   font-family: inherit;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .product-info h5 .product-sku-tag {
@@ -2015,7 +2038,8 @@ html, body {
 .product-actions {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 4px;
+  flex-shrink: 0;
 }
 
 .btn-use-sale {

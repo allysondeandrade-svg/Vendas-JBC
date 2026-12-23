@@ -2436,25 +2436,7 @@ const SoundEffects = {
     }
   },
   playPop() {
-    try {
-      this.init();
-      if (!this.ctx) return;
-      if (this.ctx.state === 'suspended') this.ctx.resume();
-      
-      const osc = this.ctx.createOscillator();
-      const gain = this.ctx.createGain();
-      osc.type = 'sine';
-      osc.frequency.setValueAtTime(440, this.ctx.currentTime);
-      osc.frequency.exponentialRampToValueAtTime(880, this.ctx.currentTime + 0.08);
-      
-      gain.gain.setValueAtTime(0.08, this.ctx.currentTime);
-      gain.gain.exponentialRampToValueAtTime(0.001, this.ctx.currentTime + 0.08);
-      
-      osc.connect(gain);
-      gain.connect(this.ctx.destination);
-      osc.start();
-      osc.stop(this.ctx.currentTime + 0.08);
-    } catch (e) {}
+    // Som de clique nos botões desativado (mantido apenas som de notificação)
   },
   playSuccess() {
     try {
@@ -5073,10 +5055,9 @@ function renderProductsList() {
     <div class="product-item-card" data-prod-id="${p.id}">
       <div class="product-info">
         <h5>${skuDisplay}${escapeHtml(p.name)}</h5>
-        <div class="product-meta-row" style="white-space: nowrap; overflow-x: auto;">
+        <div class="product-meta-row" style="white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">
           <span class="prod-price-text">Preço: R$ ${escapeHtml(priceNum)}</span>
           ${costNum ? `<span class="prod-cost-text">Custo: R$ ${escapeHtml(costNum)}</span>` : ''}
-          <span class="prod-stock-text">Unid ${escapeHtml(String((p.stock !== undefined && p.stock !== null && String(p.stock).trim() !== '') ? p.stock : (p.estoque !== undefined ? p.estoque : '0')))}</span>
         </div>
       </div>
       <div class="product-actions">
@@ -5494,10 +5475,12 @@ window.setCalcMachine = function(machine) {
   const btnTon = document.getElementById('btnMachineTon');
   const btnML = document.getElementById('btnMachineML');
   const brandBox = document.getElementById('calcBrandBox');
+  const captureArea = document.getElementById('calcCaptureArea');
 
   if (btnTon) btnTon.classList.toggle('active', machine === 'TON');
   if (btnML) btnML.classList.toggle('active', machine === 'MERCADO_LIVRE');
   if (brandBox) brandBox.style.display = (machine === 'MERCADO_LIVRE') ? 'none' : 'block';
+  if (captureArea) captureArea.classList.toggle('machine-ml', machine === 'MERCADO_LIVRE');
 
   window.recalculateSimulator();
   if (typeof SoundEffects !== 'undefined' && SoundEffects.playPop) SoundEffects.playPop();
@@ -5524,7 +5507,12 @@ window.recalculateSimulator = function() {
   const machine = machineInput ? machineInput.value : 'TON';
   const mode = DOM.calcModeSelect ? DOM.calcModeSelect.value : 'REPASSAR';
   const brand = DOM.calcBrandSelect ? DOM.calcBrandSelect.value : 'ELO_AMEX';
-  const valorBase = parsePriceNumber(DOM.calcValueInput ? DOM.calcValueInput.value : '750,00');
+  const valorBase = parsePriceNumber(DOM.calcValueInput ? DOM.calcValueInput.value : '0,00');
+
+  const totalColHeader = document.getElementById('calcTotalColHeader');
+  if (totalColHeader) {
+    totalColHeader.textContent = mode === 'ASSUMIR' ? 'Total a Receber' : 'Total a Cobrar';
+  }
 
   let linhas = [];
 
@@ -5565,8 +5553,9 @@ window.recalculateSimulator = function() {
       totalCobrar = valorBase * l.fator;
       valorParcela = totalCobrar / l.parcelas;
     } else {
-      totalCobrar = valorBase;
-      valorParcela = totalCobrar / l.parcelas;
+      // ASSUMIR: Total a Receber (valor líquido descontando a taxa) e Parcela paga pelo cliente
+      totalCobrar = valorBase / l.fator;
+      valorParcela = valorBase / l.parcelas;
     }
 
     return `
@@ -5594,11 +5583,12 @@ window.shareCalculatorPrintJpeg = async function() {
     for (let p = 1; p <= 12; p++) {
       const pct = TAXAS_MERCADO_LIVRE_PCT[p];
       const fator = 1 / (1 - pct / 100);
-      const total = mode === 'REPASSAR' ? valorBase * fator : valorBase;
+      const total = mode === 'REPASSAR' ? valorBase * fator : valorBase / fator;
+      const parcela = mode === 'REPASSAR' ? (total / p) : (valorBase / p);
       linhas.push({
         label: p === 1 ? 'CRÉDITO 1X' : `PARCELADO ${p}X`,
         total: `R$ ${formatBRL(total)}`,
-        parcela: `R$ ${formatBRL(total / p)}`
+        parcela: `R$ ${formatBRL(parcela)}`
       });
     }
   } else {
@@ -5619,11 +5609,12 @@ window.shareCalculatorPrintJpeg = async function() {
       { label: 'PARCELADO 12X', p: 12, f: tabelaTaxas[12] }
     ];
     linhas = raw.map(r => {
-      const total = mode === 'REPASSAR' ? valorBase * r.f : valorBase;
+      const total = mode === 'REPASSAR' ? valorBase * r.f : valorBase / r.f;
+      const parcela = mode === 'REPASSAR' ? (total / r.p) : (valorBase / r.p);
       return {
         label: r.label,
         total: `R$ ${formatBRL(total)}`,
-        parcela: `R$ ${formatBRL(total / r.p)}`
+        parcela: `R$ ${formatBRL(parcela)}`
       };
     });
   }
@@ -5675,7 +5666,7 @@ window.shareCalculatorPrintJpeg = async function() {
   ctx.textAlign = 'left';
   ctx.fillText('PARCELAMENTO', 28, headerH + 36);
   ctx.textAlign = 'right';
-  ctx.fillText('TOTAL A COBRAR', W - 270, headerH + 36);
+  ctx.fillText(mode === 'ASSUMIR' ? 'TOTAL A RECEBER' : 'TOTAL A COBRAR', W - 270, headerH + 36);
   ctx.fillText('PARCELA', W - 28, headerH + 36);
 
   linhas.forEach((l, i) => {
@@ -5701,7 +5692,7 @@ window.shareCalculatorPrintJpeg = async function() {
     ctx.font = '600 22px Arial, sans-serif';
     ctx.fillText(l.total, W - 270, y + 35);
 
-    ctx.fillStyle = '#047857';
+    ctx.fillStyle = machine === 'MERCADO_LIVRE' ? '#64748b' : '#047857';
     ctx.font = 'bold 24px Arial, sans-serif';
     ctx.fillText(l.parcela, W - 28, y + 35);
   });
