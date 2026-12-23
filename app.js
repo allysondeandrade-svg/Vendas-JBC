@@ -5580,67 +5580,163 @@ window.recalculateSimulator = function() {
 };
 
 window.shareCalculatorPrintJpeg = async function() {
-  if (!DOM.calcCaptureArea) return;
-  if (typeof html2canvas === 'undefined') {
-    showToast('Biblioteca html2canvas não disponível no momento.', 'error');
-    return;
-  }
+  const machineInput = document.getElementById('calcMachineInput');
+  const machine = machineInput ? machineInput.value : 'TON';
+  const machineLabel = machine === 'MERCADO_LIVRE' ? 'Mercado Livre' : 'Ton';
+  const mode = DOM.calcModeSelect ? DOM.calcModeSelect.value : 'REPASSAR';
+  const brandVal = DOM.calcBrandSelect ? DOM.calcBrandSelect.value : 'ELO_AMEX';
+  const brandLabel = brandVal === 'ELO_AMEX' ? 'Elo/Amex' : 'Master/Visa';
+  const valorBase = parsePriceNumber(DOM.calcValueInput ? DOM.calcValueInput.value : '0,00');
+  const valorFmt = formatBRL(valorBase);
 
-  showToast('📸 Gerando imagem da simulação...', 'info');
-
-  try {
-    const canvas = await html2canvas(DOM.calcCaptureArea, {
-      scale: 2,
-      useCORS: true,
-      backgroundColor: '#ffffff'
+  let linhas = [];
+  if (machine === 'MERCADO_LIVRE') {
+    for (let p = 1; p <= 12; p++) {
+      const pct = TAXAS_MERCADO_LIVRE_PCT[p];
+      const fator = 1 / (1 - pct / 100);
+      const total = mode === 'REPASSAR' ? valorBase * fator : valorBase;
+      linhas.push({
+        label: p === 1 ? 'CRÉDITO 1X' : `PARCELADO ${p}X`,
+        total: `R$ ${formatBRL(total)}`,
+        parcela: `R$ ${formatBRL(total / p)}`
+      });
+    }
+  } else {
+    const tabelaTaxas = (TAXAS_MAQUININHA[mode] && TAXAS_MAQUININHA[mode][brandVal]) ? TAXAS_MAQUININHA[mode][brandVal] : TAXAS_MAQUININHA.REPASSAR.ELO_AMEX;
+    const raw = [
+      { label: 'DÉBITO', p: 1, f: tabelaTaxas.DEBITO },
+      { label: 'CRÉDITO 1X', p: 1, f: tabelaTaxas[1] },
+      { label: 'PARCELADO 2X', p: 2, f: tabelaTaxas[2] },
+      { label: 'PARCELADO 3X', p: 3, f: tabelaTaxas[3] },
+      { label: 'PARCELADO 4X', p: 4, f: tabelaTaxas[4] },
+      { label: 'PARCELADO 5X', p: 5, f: tabelaTaxas[5] },
+      { label: 'PARCELADO 6X', p: 6, f: tabelaTaxas[6] },
+      { label: 'PARCELADO 7X', p: 7, f: tabelaTaxas[7] },
+      { label: 'PARCELADO 8X', p: 8, f: tabelaTaxas[8] },
+      { label: 'PARCELADO 9X', p: 9, f: tabelaTaxas[9] },
+      { label: 'PARCELADO 10X', p: 10, f: tabelaTaxas[10] },
+      { label: 'PARCELADO 11X', p: 11, f: tabelaTaxas[11] },
+      { label: 'PARCELADO 12X', p: 12, f: tabelaTaxas[12] }
+    ];
+    linhas = raw.map(r => {
+      const total = mode === 'REPASSAR' ? valorBase * r.f : valorBase;
+      return {
+        label: r.label,
+        total: `R$ ${formatBRL(total)}`,
+        parcela: `R$ ${formatBRL(total / r.p)}`
+      };
     });
-
-    canvas.toBlob(async (blob) => {
-      if (!blob) {
-        showToast('Erro ao processar imagem.', 'error');
-        return;
-      }
-
-      const mode = DOM.calcModeSelect ? DOM.calcModeSelect.value : 'REPASSAR';
-      const brand = DOM.calcBrandSelect && DOM.calcBrandSelect.value === 'ELO_AMEX' ? 'Elo & Amex' : 'Master & Visa';
-      const valorBase = DOM.calcValueInput ? DOM.calcValueInput.value : '0,00';
-      const fileName = `simulacao_${mode.toLowerCase()}_${valorBase.replace(/\D/g, '')}.jpg`;
-      const file = new File([blob], fileName, { type: 'image/jpeg' });
-
-      // Se o navegador suporta Web Share API com arquivos (mobile Chrome/Safari)
-      if (navigator.canShare && navigator.canShare({ files: [file] })) {
-        try {
-          await navigator.share({
-            title: `Simulação de Cartão - R$ ${valorBase}`,
-            text: `Simulação de Parcelamento (${mode} - ${brand}) no valor de R$ ${valorBase}:`,
-            files: [file]
-          });
-          showToast('Compartilhado com sucesso!', 'success');
-          return;
-        } catch (err) {
-          console.log('Compartilhamento cancelado ou não suportado:', err);
-        }
-      }
-
-      // Fallback: Baixa a imagem JPEG e abre o WhatsApp com o texto da simulação
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = fileName;
-      document.body.appendChild(a);
-      a.click();
-      document.body.removeChild(a);
-      URL.revokeObjectURL(url);
-
-      const msg = `📊 *Simulação de Parcelamento*\n💰 *Valor:* R$ ${valorBase}\n💳 *Opção:* ${mode} (${brand})\n\n(A imagem da simulação completa foi baixada no seu aparelho)`;
-      window.open(`https://api.whatsapp.com/send?text=${encodeURIComponent(msg)}`, '_blank');
-      showToast('Imagem JPEG salva! Anexe-a na conversa do WhatsApp.', 'success');
-    }, 'image/jpeg', 0.95);
-
-  } catch (error) {
-    console.error('Erro ao gerar print:', error);
-    showToast('Não foi possível gerar a imagem da simulação.', 'error');
   }
+
+  // Gera foto JPEG instantaneamente via Canvas 2D nativo (~5ms, sem demora)
+  const W = 840;
+  const headerH = 148;
+  const tableHeadH = 56;
+  const rowH = 54;
+  const H = headerH + tableHeadH + linhas.length * rowH + 20;
+
+  const canvas = document.createElement('canvas');
+  canvas.width = W;
+  canvas.height = H;
+  const ctx = canvas.getContext('2d');
+
+  ctx.fillStyle = '#ffffff';
+  ctx.fillRect(0, 0, W, H);
+
+  ctx.fillStyle = '#f8fafc';
+  ctx.fillRect(0, 0, W, headerH);
+
+  ctx.fillStyle = '#0f172a';
+  ctx.font = 'bold 30px Arial, sans-serif';
+  ctx.textAlign = 'left';
+  ctx.fillText(`Simulação ${machineLabel}`, 28, 56);
+
+  ctx.fillStyle = '#047857';
+  ctx.font = 'bold 22px Arial, sans-serif';
+  const sub = machine === 'MERCADO_LIVRE' ? mode : `${mode} • ${brandLabel}`;
+  ctx.fillText(sub, 28, 98);
+
+  ctx.fillStyle = '#ffffff';
+  ctx.strokeStyle = '#cbd5e1';
+  ctx.lineWidth = 2;
+  ctx.fillRect(W - 350, 26, 322, 92);
+  ctx.strokeRect(W - 350, 26, 322, 92);
+
+  ctx.fillStyle = '#0f172a';
+  ctx.font = 'bold 36px Arial, sans-serif';
+  ctx.textAlign = 'right';
+  ctx.fillText(`R$ ${valorFmt}`, W - 44, 86);
+
+  ctx.fillStyle = '#0f172a';
+  ctx.fillRect(0, headerH, W, tableHeadH);
+
+  ctx.fillStyle = '#f8fafc';
+  ctx.font = 'bold 21px Arial, sans-serif';
+  ctx.textAlign = 'left';
+  ctx.fillText('PARCELAMENTO', 28, headerH + 36);
+  ctx.textAlign = 'right';
+  ctx.fillText('TOTAL A COBRAR', W - 270, headerH + 36);
+  ctx.fillText('PARCELA', W - 28, headerH + 36);
+
+  linhas.forEach((l, i) => {
+    const y = headerH + tableHeadH + i * rowH;
+    if (i % 2 === 1) {
+      ctx.fillStyle = '#f8fafc';
+      ctx.fillRect(0, y, W, rowH);
+    }
+    ctx.strokeStyle = '#e2e8f0';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(0, y + rowH);
+    ctx.lineTo(W, y + rowH);
+    ctx.stroke();
+
+    ctx.textAlign = 'left';
+    ctx.fillStyle = '#334155';
+    ctx.font = 'bold 22px Arial, sans-serif';
+    ctx.fillText(l.label, 28, y + 35);
+
+    ctx.textAlign = 'right';
+    ctx.fillStyle = '#64748b';
+    ctx.font = '600 22px Arial, sans-serif';
+    ctx.fillText(l.total, W - 270, y + 35);
+
+    ctx.fillStyle = '#047857';
+    ctx.font = 'bold 24px Arial, sans-serif';
+    ctx.fillText(l.parcela, W - 28, y + 35);
+  });
+
+  canvas.toBlob(async (blob) => {
+    if (!blob) {
+      showToast('Erro ao gerar imagem JPEG.', 'error');
+      return;
+    }
+
+    const fileName = `simulacao_${machine.toLowerCase()}_${valorFmt.replace(/\D/g, '')}.jpg`;
+    const file = new File([blob], fileName, { type: 'image/jpeg' });
+
+    if (navigator.canShare && navigator.canShare({ files: [file] })) {
+      try {
+        await navigator.share({
+          title: `Simulação ${machineLabel} - R$ ${valorFmt}`,
+          files: [file]
+        });
+        return;
+      } catch (err) {
+        if (err && err.name === 'AbortError') return;
+      }
+    }
+
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = fileName;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    setTimeout(() => URL.revokeObjectURL(url), 5000);
+    showToast('📸 Foto JPEG baixada! Anexe no WhatsApp.', 'success');
+  }, 'image/jpeg', 0.92);
 };
 
 // ============================================================================
