@@ -2394,7 +2394,7 @@ let appState = {
     comissaoPadrao: 10,
     whatsTelefone: '',
     whatsMsgTemplate: DEFAULT_WHATSAPP_TEMPLATE,
-    googleSheetUrl: 'https://script.google.com/macros/s/AKfycbw85oWProUShX6y_oarW8x9U2SIMvns5Q4iBNCuJIKMe0jgHa30Mls5JyN_7Pv9zU7E/exec',
+    googleSheetUrl: 'https://script.google.com/macros/s/AKfycbwDwOGaitiiTAqvlRwvGk9t9BOLQPx7syskidTs6PsvAjeo0v6WiyCX6c5m9eOnDn95/exec',
     autoSyncSheet: true
   },
   currentEditingProductId: null,
@@ -2834,12 +2834,14 @@ function loadDataFromStorage() {
       appState.config = Object.assign(appState.config, JSON.parse(savedConfig));
     }
 
-    // Migração automática: substitui a URL antiga da implantação pela URL oficial atualizada
-    const OLD_SHEET_URL = 'https://script.google.com/macros/s/AKfycbyJZaNIi5mSaISu1wHyD1hZjrvWzsXL9jLCrnG8uchQCNKfBFZJyV3liD0qFwjugkRd/exec';
-    const NEW_SHEET_URL = 'https://script.google.com/macros/s/AKfycbw85oWProUShX6y_oarW8x9U2SIMvns5Q4iBNCuJIKMe0jgHa30Mls5JyN_7Pv9zU7E/exec';
-    if (!appState.config.googleSheetUrl || appState.config.googleSheetUrl === OLD_SHEET_URL) {
-      appState.config.googleSheetUrl = NEW_SHEET_URL;
+    // Migração automática definitiva para a nova planilha PDV em todos os dispositivos
+    const PDV_MIGRATION_VERSION = 'pdv_oficial_v1';
+    const OFFICIAL_PDV_SHEET_URL = 'https://script.google.com/macros/s/AKfycbwDwOGaitiiTAqvlRwvGk9t9BOLQPx7syskidTs6PsvAjeo0v6WiyCX6c5m9eOnDn95/exec';
+    if (localStorage.getItem('jbc_pdv_migration_version') !== PDV_MIGRATION_VERSION || !appState.config.googleSheetUrl) {
+      appState.config.googleSheetUrl = OFFICIAL_PDV_SHEET_URL;
+      appState.config.autoSyncSheet = true;
       localStorage.setItem(STORAGE_KEYS.CONFIG, JSON.stringify(appState.config));
+      localStorage.setItem('jbc_pdv_migration_version', PDV_MIGRATION_VERSION);
     }
   } catch (err) {
     console.warn('Erro ao carregar do localStorage, usando valores padrão.', err);
