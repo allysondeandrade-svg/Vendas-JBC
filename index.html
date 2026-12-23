@@ -22,7 +22,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
   
-  <link rel="stylesheet" href="styles.css?v=1793457900000">
+  <link rel="stylesheet" href="styles.css?v=20261222220000">
   
   <!-- PDF Generation Libraries (jsPDF + html2canvas) -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
@@ -91,7 +91,6 @@
           
           <button class="nav-tab-btn tab-btn-calculadora" id="tabBtnCalculadora" data-target="tab-calculadora">
             <span class="tab-calc-label">Calculadora</span>
-            <span class="tab-badge-soon">Em Breve</span>
           </button>
 
           <button class="nav-tab-btn nav-tab-icon-only" id="tabBtnConfig" data-target="tab-configuracoes" title="Configurações">
@@ -612,7 +611,6 @@
             <div class="calc-top-bar">
               <div class="calc-title-badge-group">
                 <h3>Calculadora de Taxas</h3>
-                <span class="calc-soon-tag">Em Breve</span>
               </div>
               <button type="button" class="btn-whatsapp-print" id="btnShareCalcPrint" title="Enviar print da simulação no WhatsApp">
                 <svg viewBox="0 0 32 32" width="17" height="17" fill="#fff">
@@ -625,6 +623,13 @@
             <!-- Card de Simulação (Área que será capturada no print) -->
             <div class="calc-table-capture-area" id="calcCaptureArea">
               
+              <!-- Seletor de Maquininha (Ton / Mercado Livre) -->
+              <div class="calc-machine-selector">
+                <button type="button" class="calc-machine-pill active" id="btnMachineTon" data-machine="TON" onclick="window.setCalcMachine('TON')">Ton</button>
+                <button type="button" class="calc-machine-pill" id="btnMachineML" data-machine="MERCADO_LIVRE" onclick="window.setCalcMachine('MERCADO_LIVRE')">Mercado Livre</button>
+                <input type="hidden" id="calcMachineInput" value="TON">
+              </div>
+
               <!-- Cabeçalho idêntico à foto fornecida -->
               <div class="calc-excel-header">
                 <div class="calc-selects-col">
@@ -635,7 +640,7 @@
                     </select>
                     <span class="calc-arrow">▼</span>
                   </div>
-                  <div class="calc-select-box">
+                  <div class="calc-select-box" id="calcBrandBox">
                     <select id="calcBrandSelect" class="calc-green-select">
                       <option value="ELO_AMEX" selected>ELO/AMEX</option>
                       <option value="MASTER_VISA">MASTER/VISA</option>
@@ -2179,6 +2184,6 @@ function createJsonResponse(obj) {
   <div id="garantiaPdfOffscreen" style="position: absolute; left: -9999px; top: 0; width: 800px; background: #ffffff; padding: 32px; box-sizing: border-box; font-family: 'Inter', Arial, sans-serif; color: #111827;"></div>
 
   <!-- App JavaScript Logic (com cache-busting para atualizar no GitHub Pages) -->
-  <script src="app.js?v=20261222211600"></script>
+  <script src="app.js?v=20261222220000"></script>
 </body>
 </html>

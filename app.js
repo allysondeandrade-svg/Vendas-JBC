@@ -5345,30 +5345,90 @@ const TAXAS_MAQUININHA = {
   }
 };
 
+const TAXAS_MERCADO_LIVRE_PCT = {
+  1: 3.48,
+  2: 7.38,
+  3: 8.67,
+  4: 9.33,
+  5: 10.20,
+  6: 10.88,
+  7: 11.89,
+  8: 12.74,
+  9: 13.06,
+  10: 13.15,
+  11: 13.19,
+  12: 13.23
+};
+
+window.setCalcMachine = function(machine) {
+  const input = document.getElementById('calcMachineInput');
+  if (input) input.value = machine;
+
+  const btnTon = document.getElementById('btnMachineTon');
+  const btnML = document.getElementById('btnMachineML');
+  const brandBox = document.getElementById('calcBrandBox');
+
+  if (btnTon) btnTon.classList.toggle('active', machine === 'TON');
+  if (btnML) btnML.classList.toggle('active', machine === 'MERCADO_LIVRE');
+  if (brandBox) brandBox.style.display = (machine === 'MERCADO_LIVRE') ? 'none' : 'block';
+
+  window.recalculateSimulator();
+  if (typeof SoundEffects !== 'undefined' && SoundEffects.playPop) SoundEffects.playPop();
+};
+
+function adjustCalcInputFontSize() {
+  if (!DOM.calcValueInput) return;
+  const len = (DOM.calcValueInput.value || '').length;
+  if (len >= 10) {
+    DOM.calcValueInput.style.fontSize = '17px';
+  } else if (len >= 8) {
+    DOM.calcValueInput.style.fontSize = '20px';
+  } else {
+    DOM.calcValueInput.style.fontSize = '24px';
+  }
+}
+
 window.recalculateSimulator = function() {
   if (!DOM.calcTableBody) return;
 
+  adjustCalcInputFontSize();
+
+  const machineInput = document.getElementById('calcMachineInput');
+  const machine = machineInput ? machineInput.value : 'TON';
   const mode = DOM.calcModeSelect ? DOM.calcModeSelect.value : 'REPASSAR';
   const brand = DOM.calcBrandSelect ? DOM.calcBrandSelect.value : 'ELO_AMEX';
   const valorBase = parsePriceNumber(DOM.calcValueInput ? DOM.calcValueInput.value : '750,00');
 
-  const tabelaTaxas = (TAXAS_MAQUININHA[mode] && TAXAS_MAQUININHA[mode][brand]) ? TAXAS_MAQUININHA[mode][brand] : TAXAS_MAQUININHA.REPASSAR.ELO_AMEX;
+  let linhas = [];
 
-  const linhas = [
-    { label: 'DÉBITO', parcelas: 1, fator: tabelaTaxas.DEBITO },
-    { label: 'CRÉDITO 1X', parcelas: 1, fator: tabelaTaxas[1] },
-    { label: 'PARCELADO 2X', parcelas: 2, fator: tabelaTaxas[2] },
-    { label: 'PARCELADO 3X', parcelas: 3, fator: tabelaTaxas[3] },
-    { label: 'PARCELADO 4X', parcelas: 4, fator: tabelaTaxas[4] },
-    { label: 'PARCELADO 5X', parcelas: 5, fator: tabelaTaxas[5] },
-    { label: 'PARCELADO 6X', parcelas: 6, fator: tabelaTaxas[6] },
-    { label: 'PARCELADO 7X', parcelas: 7, fator: tabelaTaxas[7] },
-    { label: 'PARCELADO 8X', parcelas: 8, fator: tabelaTaxas[8] },
-    { label: 'PARCELADO 9X', parcelas: 9, fator: tabelaTaxas[9] },
-    { label: 'PARCELADO 10X', parcelas: 10, fator: tabelaTaxas[10] },
-    { label: 'PARCELADO 11X', parcelas: 11, fator: tabelaTaxas[11] },
-    { label: 'PARCELADO 12X', parcelas: 12, fator: tabelaTaxas[12] }
-  ];
+  if (machine === 'MERCADO_LIVRE') {
+    for (let p = 1; p <= 12; p++) {
+      const pct = TAXAS_MERCADO_LIVRE_PCT[p];
+      const fator = 1 / (1 - pct / 100);
+      linhas.push({
+        label: p === 1 ? 'CRÉDITO 1X' : `PARCELADO ${p}X`,
+        parcelas: p,
+        fator: fator
+      });
+    }
+  } else {
+    const tabelaTaxas = (TAXAS_MAQUININHA[mode] && TAXAS_MAQUININHA[mode][brand]) ? TAXAS_MAQUININHA[mode][brand] : TAXAS_MAQUININHA.REPASSAR.ELO_AMEX;
+    linhas = [
+      { label: 'DÉBITO', parcelas: 1, fator: tabelaTaxas.DEBITO },
+      { label: 'CRÉDITO 1X', parcelas: 1, fator: tabelaTaxas[1] },
+      { label: 'PARCELADO 2X', parcelas: 2, fator: tabelaTaxas[2] },
+      { label: 'PARCELADO 3X', parcelas: 3, fator: tabelaTaxas[3] },
+      { label: 'PARCELADO 4X', parcelas: 4, fator: tabelaTaxas[4] },
+      { label: 'PARCELADO 5X', parcelas: 5, fator: tabelaTaxas[5] },
+      { label: 'PARCELADO 6X', parcelas: 6, fator: tabelaTaxas[6] },
+      { label: 'PARCELADO 7X', parcelas: 7, fator: tabelaTaxas[7] },
+      { label: 'PARCELADO 8X', parcelas: 8, fator: tabelaTaxas[8] },
+      { label: 'PARCELADO 9X', parcelas: 9, fator: tabelaTaxas[9] },
+      { label: 'PARCELADO 10X', parcelas: 10, fator: tabelaTaxas[10] },
+      { label: 'PARCELADO 11X', parcelas: 11, fator: tabelaTaxas[11] },
+      { label: 'PARCELADO 12X', parcelas: 12, fator: tabelaTaxas[12] }
+    ];
+  }
 
   DOM.calcTableBody.innerHTML = linhas.map(l => {
     let totalCobrar = 0;
@@ -5378,8 +5438,6 @@ window.recalculateSimulator = function() {
       totalCobrar = valorBase * l.fator;
       valorParcela = totalCobrar / l.parcelas;
     } else {
-      // ASSUMIR: O cliente paga o valor nominal (valorBase), e a parcela é valorBase / l.parcelas
-      // (O valor líquido recebido pelo vendedor seria valorBase / l.fator)
       totalCobrar = valorBase;
       valorParcela = totalCobrar / l.parcelas;
     }
