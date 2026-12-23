@@ -5646,14 +5646,9 @@ window.shareCalculatorPrintJpeg = async function() {
   ctx.fillRect(0, 0, W, headerH);
 
   ctx.fillStyle = '#0f172a';
-  ctx.font = 'bold 30px Arial, sans-serif';
+  ctx.font = 'bold 34px Arial, sans-serif';
   ctx.textAlign = 'left';
-  ctx.fillText(`Simulação ${machineLabel}`, 28, 56);
-
-  ctx.fillStyle = '#047857';
-  ctx.font = 'bold 22px Arial, sans-serif';
-  const sub = machine === 'MERCADO_LIVRE' ? mode : `${mode} • ${brandLabel}`;
-  ctx.fillText(sub, 28, 98);
+  ctx.fillText('Simulação de Taxas', 28, 84);
 
   ctx.fillStyle = '#ffffff';
   ctx.strokeStyle = '#cbd5e1';
@@ -5709,13 +5704,13 @@ window.shareCalculatorPrintJpeg = async function() {
       return;
     }
 
-    const fileName = `simulacao_${machine.toLowerCase()}_${valorFmt.replace(/\D/g, '')}.jpg`;
+    const fileName = `simulacao_taxas_${valorFmt.replace(/\D/g, '')}.jpg`;
     const file = new File([blob], fileName, { type: 'image/jpeg' });
 
     if (navigator.canShare && navigator.canShare({ files: [file] })) {
       try {
         await navigator.share({
-          title: `Simulação ${machineLabel} - R$ ${valorFmt}`,
+          title: `Simulação de Taxas - R$ ${valorFmt}`,
           files: [file]
         });
         return;
